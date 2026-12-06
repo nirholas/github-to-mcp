@@ -64,7 +64,6 @@
   "pnpm": {
     "overrides": {
       "glob@^14": "^14.0.6",
-      "glob@^7": "^14.0.6",
       "cross-spawn@^7": "^7.1.1",
       "minimatch@^11": "^11.0.8",
       "@vitest/mocker@4": "^4.1.12",
