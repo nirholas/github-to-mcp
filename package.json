@@ -63,16 +63,16 @@
   },
   "pnpm": {
     "overrides": {
-      "minimatch@11.0.4": "^11.0.7",
-      "glob@14.0.3": "^14.0.6",
-      "hono@4.13.14": "^4.13.16",
-      "@hono/node-server@2.1.5": "^2.1.6",
+      "glob@^14": "^14.0.6",
+      "glob@^7": "^14.0.6",
+      "cross-spawn@^7": "^7.1.1",
+      "minimatch@^11": "^11.0.8",
       "@vitest/mocker@4": "^4.1.12",
       "esbuild@0.20": "~0.25.0",
       "esbuild@0.27": "~0.28.1",
-      "glob@10": "^14.0.2",
-      "minimatch@10": "^11.0.1",
-      "minimatch@9": "^11.0.1",
+      "glob@10": "^14.0.6",
+      "minimatch@10": "^11.0.8",
+      "minimatch@9": "^11.0.8",
       "postcss-selector-parser@6": "^6.1.5",
       "postcss@8": "^8.5.23"
     }
