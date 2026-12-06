@@ -70,6 +70,7 @@
       "esbuild@0.20": "~0.25.0",
       "esbuild@0.27": "~0.28.1",
       "glob@10": "^14.0.6",
+      "glob@7": "^14.0.6",
       "minimatch@10": "^11.0.8",
       "minimatch@9": "^11.0.8",
       "postcss-selector-parser@6": "^6.1.5",
