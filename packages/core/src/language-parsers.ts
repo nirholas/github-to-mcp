@@ -120,7 +120,7 @@ export class PythonDocParser extends BaseDocParser {
 
     const lines = docstring.split('\n');
     let currentSection = 'description';
-    let descriptionLines: string[] = [];
+    const descriptionLines: string[] = [];
     let currentParam: { name: string; type?: string; description: string } | null = null;
 
     for (let i = 0; i < lines.length; i++) {
@@ -197,7 +197,7 @@ export class PythonDocParser extends BaseDocParser {
         if (simpleMatch) {
           if (currentParam) result.params.push(currentParam);
           // Check if it's type or description
-          const isType = /^[A-Za-z\[\]|,\s]+$/.test(simpleMatch[2]);
+          const isType = /^[A-Za-z[\]|,\s]+$/.test(simpleMatch[2]);
           currentParam = {
             name: simpleMatch[1],
             type: isType ? simpleMatch[2] : undefined,
@@ -212,7 +212,7 @@ export class PythonDocParser extends BaseDocParser {
         }
       } else if (currentSection === 'returns') {
         if (trimmed) {
-          const typeMatch = trimmed.match(/^([A-Za-z\[\]|,\s]+):\s*(.*)$/);
+          const typeMatch = trimmed.match(/^([A-Za-z[\]|,\s]+):\s*(.*)$/);
           if (typeMatch) {
             result.returns = {
               type: typeMatch[1],

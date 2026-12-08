@@ -311,7 +311,9 @@ export class MonorepoDetector {
         const pkg = JSON.parse(packageJson.content);
         const name = pkg.name || packagePath.split('/').pop()!;
         return { name, language: 'typescript' };
-      } catch {}
+      } catch {
+        // Malformed package.json: fall through to the other manifest types.
+      }
     }
 
     // Try Cargo.toml (Rust)

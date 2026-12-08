@@ -285,15 +285,13 @@ async function runValidate(filePath: string, options: Record<string, unknown>): 
   log(chalk.cyan('\n  Validating MCP Server\n'));
 
   try {
-    let content: string;
-    
     if (options.url) {
       // Validate from URL - not supported yet
       errorLog('URL validation not yet supported. Please provide a local file path.');
       process.exit(1);
     }
 
-    content = await fs.readFile(filePath, 'utf-8');
+    const content = await fs.readFile(filePath, 'utf-8');
     
     const issues: Array<{ severity: 'error' | 'warning'; message: string; line?: number }> = [];
     const lines = content.split('\n');

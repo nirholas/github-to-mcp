@@ -296,7 +296,7 @@ export class GraphQLExtractor {
    * Map GraphQL types to JSON Schema types
    */
   private graphqlTypeToJsonType(gqlType: string): string {
-    const baseType = gqlType.replace(/[\[\]!]/g, '').trim();
+    const baseType = gqlType.replace(/[[\]!]/g, '').trim();
     
     const typeMap: Record<string, string> = {
       'String': 'string',

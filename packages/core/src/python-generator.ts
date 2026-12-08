@@ -202,7 +202,7 @@ ${impl}`;
    */
   private generateGraphQLToolPython(tool: ExtractedTool): string {
     return `        import httpx
-        query = """${tool.implementation?.match(/query = \`([^`]+)\`/)?.[1] || 'query { __typename }'}"""
+        query = """${tool.implementation?.match(/query = `([^`]+)`/)?.[1] || 'query { __typename }'}"""
         async with httpx.AsyncClient() as client:
             response = await client.post(
                 "${tool.implementation?.match(/fetch\('([^']+)'/)?.[1] || '/graphql'}",

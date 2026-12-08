@@ -78,7 +78,7 @@ export function createCache(config: CacheFactoryConfig): CacheInterface {
       // Return memory cache wrapped as CacheInterface
       return new MemoryCacheWrapper(options);
 
-    case 'redis':
+    case 'redis': {
       if (!redis?.client) {
         throw new Error('Redis client is required for redis backend');
       }
@@ -87,8 +87,9 @@ export function createCache(config: CacheFactoryConfig): CacheInterface {
         ...options,
         ...redis
       });
+    }
 
-    case 'upstash':
+    case 'upstash': {
       if (!upstash?.url || !upstash?.token) {
         // Try environment variables
         const url = upstash?.url || process.env.UPSTASH_REDIS_REST_URL;
@@ -112,6 +113,7 @@ export function createCache(config: CacheFactoryConfig): CacheInterface {
         ...options,
         ...upstash
       });
+    }
 
     default:
       throw new Error(`Unknown cache backend: ${backend}`);

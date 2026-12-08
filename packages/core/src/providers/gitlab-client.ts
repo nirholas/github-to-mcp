@@ -90,7 +90,7 @@ export class GitLabClient extends AbstractProvider {
     // Or with tree: gitlab.com/group/project/-/tree/branch/path
 
     // Extract base path (remove tree/blob parts)
-    const treeMatch = url.match(/gitlab\.com\/(.+?)\/-\/(?:tree|blob)\/([^\/]+)(?:\/(.*))?$/);
+    const treeMatch = url.match(/gitlab\.com\/(.+?)\/-\/(?:tree|blob)\/([^/]+)(?:\/(.*))?$/);
     if (treeMatch) {
       const projectPath = treeMatch[1];
       const pathParts = projectPath.split('/');

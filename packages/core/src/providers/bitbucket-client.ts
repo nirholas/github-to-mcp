@@ -103,7 +103,7 @@ export class BitbucketClient extends AbstractProvider {
     // With path: bitbucket.org/workspace/repo/src/branch/path
 
     // Handle src/branch/path pattern
-    const srcMatch = url.match(/bitbucket\.org\/([^\/]+)\/([^\/]+)\/src\/([^\/]+)(?:\/(.*))?$/);
+    const srcMatch = url.match(/bitbucket\.org\/([^/]+)\/([^/]+)\/src\/([^/]+)(?:\/(.*))?$/);
     if (srcMatch) {
       return {
         owner: srcMatch[1],
@@ -114,7 +114,7 @@ export class BitbucketClient extends AbstractProvider {
     }
 
     // Simple format: bitbucket.org/workspace/repo
-    const simpleMatch = url.match(/bitbucket\.org\/([^\/]+)\/([^\/]+)(?:\.git)?(?:\/|$|\?|#)/);
+    const simpleMatch = url.match(/bitbucket\.org\/([^/]+)\/([^/]+)(?:\.git)?(?:\/|$|\?|#)/);
     if (simpleMatch) {
       return {
         owner: simpleMatch[1],

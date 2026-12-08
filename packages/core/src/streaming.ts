@@ -11,6 +11,7 @@ import {
   SourceBreakdown,
   RepoClassification,
   GenerationResult,
+  OutputLanguage,
   SourceType
 } from './types';
 
@@ -111,7 +112,7 @@ export interface SourceCompleteEvent extends BaseStreamEvent {
  */
 export interface GeneratingEvent extends BaseStreamEvent {
   type: 'generating';
-  language: 'typescript' | 'python';
+  language: OutputLanguage;
   toolCount: number;
 }
 

@@ -260,10 +260,11 @@ export type ${this.toPascalCase(tool.name)}Input = z.infer<typeof ${schemaName}>
       case 'boolean':
         zodType = 'z.boolean()';
         break;
-      case 'array':
+      case 'array': {
         const itemType = prop.items ? this.jsonSchemaToZod(prop.items, true) : 'z.unknown()';
         zodType = `z.array(${itemType})`;
         break;
+      }
       case 'object':
         if (prop.properties) {
           const nestedFields = Object.entries(prop.properties).map(([k, v]: [string, any]) => {
@@ -431,10 +432,11 @@ ${docstring}${fields.join('\n')}`;
       case 'boolean':
         pythonType = 'bool';
         break;
-      case 'array':
+      case 'array': {
         const itemType = prop.items ? this.jsonSchemaToPython(prop.items, true) : 'Any';
         pythonType = `list[${itemType}]`;
         break;
+      }
       case 'object':
         pythonType = 'dict[str, Any]';
         break;

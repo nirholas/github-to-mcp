@@ -236,7 +236,7 @@ export class McpIntrospector {
    */
   private parseJsonLike(str: string): any {
     // Convert JS object syntax to valid JSON
-    let jsonStr = str
+    const jsonStr = str
       .replace(/(\w+)\s*:/g, '"$1":')  // unquoted keys
       .replace(/'/g, '"')               // single to double quotes
       .replace(/,\s*}/g, '}')          // trailing commas

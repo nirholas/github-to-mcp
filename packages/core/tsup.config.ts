@@ -5,7 +5,7 @@ export default [
   defineConfig({
     entry: ['src/index.ts'],
     format: ['esm'],
-    dts: false, // Disabled due to openapi-parser type conflicts
+    dts: true,
     sourcemap: true,
     clean: true,
     target: 'es2022',

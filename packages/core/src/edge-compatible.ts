@@ -79,7 +79,7 @@ export class EdgeGitHubClient {
    * Parse GitHub URL
    */
   parseUrl(url: string): RepoMetadata {
-    const treeMatch = url.match(/github\.com\/([^\/]+)\/([^\/]+)\/tree\/(.+)/);
+    const treeMatch = url.match(/github\.com\/([^/]+)\/([^/]+)\/tree\/(.+)/);
     if (treeMatch) {
       const owner = treeMatch[1];
       const repo = treeMatch[2].replace('.git', '');
@@ -92,7 +92,7 @@ export class EdgeGitHubClient {
       };
     }
 
-    const simpleMatch = url.match(/github\.com\/([^\/]+)\/([^\/]+)/);
+    const simpleMatch = url.match(/github\.com\/([^/]+)\/([^/]+)/);
     if (simpleMatch) {
       return {
         owner: simpleMatch[1],
@@ -221,7 +221,7 @@ export class EdgeToolExtractor {
     }
 
     // Extract API endpoints from README
-    const endpointRegex = /(?:GET|POST|PUT|DELETE|PATCH)\s+[`']?([\/\w\-\{\}:]+)[`']?/gi;
+    const endpointRegex = /(?:GET|POST|PUT|DELETE|PATCH)\s+[`']?([/\w\-{}:]+)[`']?/gi;
     while ((match = endpointRegex.exec(readme)) !== null) {
       const endpoint = match[1];
       const method = match[0].split(' ')[0].toUpperCase();

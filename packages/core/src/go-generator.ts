@@ -261,7 +261,7 @@ ${impl}
    */
   private generateGraphQLToolGo(tool: ExtractedTool): string {
     return `	// GraphQL query execution
-	query := \`${tool.implementation?.match(/query = \`([^`]+)\`/)?.[1] || 'query { __typename }'}\`
+	query := \`${tool.implementation?.match(/query = `([^`]+)`/)?.[1] || 'query { __typename }'}\`
 	
 	// TODO: Implement GraphQL request
 	return mcp.NewToolResultText(fmt.Sprintf("GraphQL tool %s: %v", "${tool.name}", query)), nil`;

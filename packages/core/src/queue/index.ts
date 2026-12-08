@@ -47,11 +47,12 @@ export function createQueue<T = unknown>(config: QueueFactoryConfig<T>): QueueIn
   const { backend, redis, options } = config;
 
   switch (backend) {
-    case 'memory':
+    case 'memory': {
       const { createMemoryQueue } = require('./memory-queue');
       return createMemoryQueue(options) as QueueInterface<T>;
+    }
 
-    case 'redis':
+    case 'redis': {
       if (!redis?.client) {
         throw new Error('Redis client is required for redis backend');
       }
@@ -60,6 +61,7 @@ export function createQueue<T = unknown>(config: QueueFactoryConfig<T>): QueueIn
         ...options,
         ...redis
       }) as QueueInterface<T>;
+    }
 
     default:
       throw new Error(`Unknown queue backend: ${backend}`);

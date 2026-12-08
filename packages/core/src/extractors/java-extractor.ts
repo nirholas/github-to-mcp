@@ -297,7 +297,7 @@ export class JavaExtractor {
       const line = lines[i];
 
       // Look for public method declarations
-      if (/^\s*public\s+(?:static\s+)?(?!class|interface|enum)[\w<>\[\],\s]+\s+\w+\s*\(/.test(line)) {
+      if (/^\s*public\s+(?:static\s+)?(?!class|interface|enum)[\w<>[\],\s]+\s+\w+\s*\(/.test(line)) {
         // Skip if it has web framework annotations (already processed)
         let hasWebAnnotation = false;
         for (let j = Math.max(0, i - 5); j < i; j++) {
@@ -343,7 +343,7 @@ export class JavaExtractor {
     for (let i = startLine; i < Math.min(startLine + 10, lines.length); i++) {
       const line = lines[i];
       // Look for method signature (not class/interface declaration)
-      if (/^\s*(public|protected|private)?\s*(static\s+)?[\w<>\[\],\s]+\s+\w+\s*\(/.test(line) &&
+      if (/^\s*(public|protected|private)?\s*(static\s+)?[\w<>[\],\s]+\s+\w+\s*\(/.test(line) &&
           !line.includes('class ') && !line.includes('interface ') && !line.includes('enum ')) {
         return this.parseMethod(lines, i);
       }
@@ -376,7 +376,7 @@ export class JavaExtractor {
     // Parse method signature - but need to handle params with nested parens
     // First, extract the header part (before opening paren)
     const headerMatch = methodLine.match(
-      /^\s*(public|protected|private)?\s*(static\s+)?([\w<>\[\],\s]+)\s+(\w+)\s*\(/
+      /^\s*(public|protected|private)?\s*(static\s+)?([\w<>[\],\s]+)\s+(\w+)\s*\(/
     );
 
     if (!headerMatch) return null;
@@ -384,7 +384,7 @@ export class JavaExtractor {
     const [headerPart, visibility, isStatic, returnType, name] = headerMatch;
 
     // Extract parameters by finding the matching closing paren
-    let paramsStart = headerPart.length;
+    const paramsStart = headerPart.length;
     let depth = 1;
     let paramsEnd = paramsStart;
     
@@ -457,7 +457,7 @@ export class JavaExtractor {
       }
 
       // Parse type and name
-      const paramMatch = cleanPart.trim().match(/^([\w<>\[\],\s.]+)\s+(\w+)$/);
+      const paramMatch = cleanPart.trim().match(/^([\w<>[\],\s.]+)\s+(\w+)$/);
       if (paramMatch) {
         params.push({
           type: paramMatch[1].trim(),
@@ -563,7 +563,7 @@ export class JavaExtractor {
     // Parse Javadoc content
     const javadocLines: string[] = [];
     for (let j = javadocStart; j <= javadocEnd; j++) {
-      let line = lines[j]
+      const line = lines[j]
         .replace(/\/\*\*/, '')
         .replace(/\*\//, '')
         .replace(/^\s*\*\s?/, '')
@@ -657,7 +657,7 @@ export class JavaExtractor {
       if (/^\s*public\s+class\s+/.test(lines[i])) {
         return true;
       }
-      if (/^\s*(public|protected|private)?\s*(static\s+)?[\w<>\[\],\s]+\s+\w+\s*\(/.test(lines[i])) {
+      if (/^\s*(public|protected|private)?\s*(static\s+)?[\w<>[\],\s]+\s+\w+\s*\(/.test(lines[i])) {
         return false;
       }
     }

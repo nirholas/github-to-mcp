@@ -169,9 +169,8 @@ pub fn documented_function(x: i32) -> i32 {
 
         const tools = await extractor.extract(code, 'lib.rs');
 
-        // Only documented function should be included in public function extraction
-        // (but it might also be skipped if not considered useful)
-        expect(tools.every(t => t.name !== 'undocumented_function' || t.documentation !== null)).toBe(true);
+        expect(tools.map(t => t.name)).toEqual(['documented_function']);
+        expect(tools[0].description).toBe('Documented function');
       });
     });
 

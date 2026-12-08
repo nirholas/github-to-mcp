@@ -1,18 +1,18 @@
 {
   "name": "@nirholas/github-to-mcp",
   "version": "1.0.0",
-  "description": "Convert GitHub repositories into MCP servers",
+  "description": "Convert a GitHub repository into an MCP server: extracts tools from OpenAPI specs, GraphQL schemas, code and READMEs, and emits a TypeScript or Python server",
   "type": "module",
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
+  "types": "./dist/index.d.ts",
   "bin": {
     "github-to-mcp": "./dist/cli.mjs"
   },
   "exports": {
     ".": {
-      "import": "./dist/index.mjs",
-      "types": "./dist/index.d.mts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
     }
   },
   "files": [
@@ -32,13 +32,20 @@
     "github",
     "ai",
     "tools",
-    "openapi"
+    "openapi",
+    "mcp-server",
+    "cli",
+    "typescript",
+    "python",
+    "code-generation",
+    "llm-tools"
   ],
   "author": "nirholas",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nirholas/github-to-mcp"
+    "url": "git+https://github.com/nirholas/github-to-mcp.git",
+    "directory": "packages/core"
   },
   "dependencies": {
     "@apidevtools/swagger-parser": "^12.1.0",
@@ -61,5 +68,9 @@
     "@types/prompts": "^2.4.9",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3"
+  },
+  "homepage": "https://github.com/nirholas/github-to-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/nirholas/github-to-mcp/issues"
   }
 }

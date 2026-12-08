@@ -489,10 +489,11 @@ export class RedisQueue<T = unknown> implements QueueInterface<T> {
       case 'pending':
         jobIds = await this.client.zrange(this.keys.pending, -limit, -1);
         break;
-      case 'processing':
+      case 'processing': {
         const processingData = await this.client.hgetall(this.keys.processing);
         jobIds = Object.keys(processingData).slice(0, limit);
         break;
+      }
       case 'completed':
         jobIds = await this.client.zrange(this.keys.completed, -limit, -1);
         break;

@@ -191,7 +191,7 @@ https://github.com/owner/repo2
     });
 
     it('should handle non-Error objects', () => {
-      const error = 'String error';
+      const error: unknown = 'String error';
       const message = error instanceof Error ? error.message : String(error);
 
       expect(message).toBe('String error');
