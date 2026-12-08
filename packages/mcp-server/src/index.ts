@@ -17,8 +17,12 @@ import {
   Tool,
   TextContent,
 } from '@modelcontextprotocol/sdk/types.js';
-import { GithubToMcpGenerator, ExtractedTool, GenerationResult } from '@nirholas/github-to-mcp';
+import { GithubToMcpGenerator, type ExtractedTool, type GenerationResult } from '@nirholas/github-to-mcp';
+import type { SpecFormat } from '@github-to-mcp/openapi-parser';
 import { z } from 'zod';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { formatExtractedTools, repoOverview, renderGeneratedCode } from './formatters.js';
 
 // Import new tools
 import {
@@ -263,10 +267,6 @@ Returns MCP tool definitions extracted from the API specification.`,
           default: 'openapi',
           description: 'The format of the specification',
         },
-        base_url: {
-          type: 'string',
-          description: 'Override the base URL for API calls',
-        },
       },
       required: ['spec'],
     },
@@ -338,12 +338,7 @@ async function convertRepo(args: {
   try {
     const result = await generator.generate(args.github_url);
     
-    let code: string;
-    if (args.output_language === 'python') {
-      code = result.generatePython();
-    } else {
-      code = result.generate();
-    }
+    const code = renderGeneratedCode(result, args.output_language);
 
     const summary = formatResultSummary(result);
 
@@ -381,23 +376,7 @@ async function listExtractedTools(args: {
   try {
     const result = await generator.generate(args.github_url);
     
-    const toolsList = result.tools.map((tool: ExtractedTool, index: number) => {
-      const params = Object.entries(tool.parameters || {})
-        .map(([name, schema]) => {
-          const s = schema as any;
-          return `  - \`${name}\` (${s.type}${tool.required?.includes(name) ? ', required' : ''}): ${s.description || 'No description'}`;
-        })
-        .join('\n');
-      
-      return `### ${index + 1}. ${tool.name}
-
-**Source:** ${tool.source.type} (${tool.source.file})
-**Description:** ${tool.description}
-
-**Parameters:**
-${params || '  None'}
-`;
-    }).join('\n---\n\n');
+    const toolsList = formatExtractedTools(result.tools);
 
     return {
       type: 'text',
@@ -583,13 +562,7 @@ async function analyzeRepoStructure(args: {
     const analysis = {
       classification: result.classification,
       sources: result.sources,
-      metadata: {
-        name: result.metadata.name,
-        description: result.metadata.description,
-        language: result.metadata.language,
-        stars: result.metadata.stargazers_count,
-        topics: result.metadata.topics,
-      },
+      metadata: repoOverview(result),
     };
 
     const recommendations: string[] = [];
@@ -619,7 +592,7 @@ async function analyzeRepoStructure(args: {
 ## Repository Info
 - **Language:** ${analysis.metadata.language || 'Unknown'}
 - **Stars:** ${analysis.metadata.stars || 0}
-- **Topics:** ${analysis.metadata.topics?.join(', ') || 'None'}
+- **License:** ${analysis.metadata.license || 'None detected'}
 
 ## Detected Sources
 ${result.sources.map(s => `- **${s.type}:** ${s.count} tools from ${s.files.length} files`).join('\n')}
@@ -644,15 +617,13 @@ ${recommendations.map(r => `- ${r}`).join('\n')}
 
 async function convertOpenApiToMcpTool(args: {
   spec: string;
-  format?: string;
-  base_url?: string;
+  format?: SpecFormat | 'swagger';
 }): Promise<TextContent> {
   try {
-    const { convertOpenApiToMcp } = await import('@github-to-mcp/openapi-parser');
-    
-    const result = await convertOpenApiToMcp(args.spec, {
-      format: args.format as any,
-      baseUrl: args.base_url,
+    const { parseSpec } = await import('@github-to-mcp/openapi-parser');
+
+    const result = await parseSpec(args.spec, {
+      format: args.format === 'swagger' ? 'openapi' : args.format,
     });
 
     return {
@@ -1200,7 +1171,13 @@ async function main() {
   console.error('github-to-mcp MCP Server running on stdio');
 }
 
-main().catch((error) => {
-  console.error('Fatal error:', error);
-  process.exit(1);
-});
+// Start on stdio only when run as a program (also through the npm bin symlink),
+// so tests can import `server` and connect it to an in-memory transport.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error('Fatal error:', error);
+    process.exit(1);
+  });
+}
+
+export { server, TOOLS };

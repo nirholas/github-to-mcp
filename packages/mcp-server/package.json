@@ -32,13 +32,18 @@
     "github",
     "ai",
     "tools",
-    "server"
+    "server",
+    "mcp-server",
+    "claude",
+    "cursor",
+    "openapi"
   ],
   "author": "nirholas",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nirholas/github-to-mcp"
+    "url": "git+https://github.com/nirholas/github-to-mcp.git",
+    "directory": "packages/mcp-server"
   },
   "dependencies": {
     "@github-to-mcp/openapi-parser": "workspace:*",
@@ -51,5 +56,9 @@
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.11"
+  },
+  "homepage": "https://github.com/nirholas/github-to-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/nirholas/github-to-mcp/issues"
   }
 }

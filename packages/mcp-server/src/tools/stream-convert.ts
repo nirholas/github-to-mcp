@@ -7,6 +7,7 @@
 
 import { TextContent, Tool } from '@modelcontextprotocol/sdk/types.js';
 import { GithubToMcpGenerator, GenerationResult } from '@nirholas/github-to-mcp';
+import { renderGeneratedCode } from '../formatters.js';
 
 /**
  * Progress event types
@@ -185,9 +186,7 @@ export async function handleStreamConvert(args: {
     const result = await convertWithProgress(args, onProgress);
 
     // Generate code
-    const code = args.output_language === 'python' 
-      ? result.generatePython()
-      : result.generate();
+    const code = renderGeneratedCode(result, args.output_language);
 
     // Format progress log
     const progressLog = progressEvents.length > 0
