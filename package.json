@@ -2,7 +2,7 @@
   "name": "github-to-mcp-monorepo",
   "version": "1.0.2",
   "private": false,
-  "description": "Convert any GitHub repository into an MCP server",
+  "description": "Generate MCP servers from GitHub repositories and OpenAPI specs (monorepo: core engine, CLI, MCP server, spec parser, registry, web app)",
   "packageManager": "pnpm@10.23.0",
   "engines": {
     "node": ">=22.0.0"
@@ -29,20 +29,24 @@
     "model-context-protocol",
     "github",
     "ai",
-    "tools"
+    "tools",
+    "mcp-server",
+    "openapi",
+    "claude",
+    "cursor",
+    "llm-tools",
+    "code-generation"
   ],
   "author": "nirholas",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nirholas/github-to-mcp"
+    "url": "git+https://github.com/nirholas/github-to-mcp.git"
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.1",
     "@eslint/js": "^9.39.5",
     "@types/node": "^25.9.9",
-    "@typescript-eslint/eslint-plugin": "^8.72.1",
-    "@typescript-eslint/parser": "^8.72.1",
     "@vitest/coverage-v8": "^3.2.7",
     "eslint": "^9.39.5",
     "happy-dom": "^21.0.4",
@@ -50,6 +54,7 @@
     "lint-staged": "^16.4.0",
     "msw": "^2.15.0",
     "prettier": "^3.9.10",
+    "typescript-eslint": "^8.72.1",
     "vite": "^6.4.5",
     "vitest": "^4.1.11"
   },
@@ -76,5 +81,9 @@
       "postcss-selector-parser@6": "^6.1.5",
       "postcss@8": "^8.5.23"
     }
+  },
+  "homepage": "https://github.com/nirholas/github-to-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/nirholas/github-to-mcp/issues"
   }
 }

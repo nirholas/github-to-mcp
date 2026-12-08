@@ -1,0 +1,19 @@
+{
+  "name": "@github-to-mcp/examples",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runnable examples for github-to-mcp: convert a repository or an OpenAPI spec into MCP tools and list them over stdio",
+  "type": "module",
+  "scripts": {
+    "openapi": "node openapi-to-tools.mjs",
+    "repo": "node repo-to-mcp-server.mjs"
+  },
+  "dependencies": {
+    "@github-to-mcp/openapi-parser": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@nirholas/github-to-mcp": "workspace:*"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
