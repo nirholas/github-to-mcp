@@ -151,7 +151,10 @@ export async function GET(request: NextRequest): Promise<Response> {
         });
 
         // Generate code
-        const code = language === 'python' ? result.generatePython() : result.generate();
+        if (language === 'python' && !result.generatePython) {
+          throw new Error('This conversion result has no Python generator');
+        }
+        const code = language === 'python' && result.generatePython ? result.generatePython() : result.generate();
 
         // Generate config snippets
         const repoName = result.name;

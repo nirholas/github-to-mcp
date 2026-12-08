@@ -178,7 +178,8 @@ export function useBatchConversion(
 
         onItemComplete?.(updatedItem);
         return result;
-      } catch (err: any) {
+      } catch (caught) {
+      const err = caught instanceof Error ? caught : new Error(String(caught));
         if (err.name === 'AbortError') {
           setItems(prev =>
             prev.map(i =>
@@ -216,7 +217,7 @@ export function useBatchConversion(
 
     const pendingItems = items.filter(i => i.status === 'pending');
     const queue = [...pendingItems];
-    const running: Promise<any>[] = [];
+    const running: Promise<unknown>[] = [];
 
     while ((queue.length > 0 || running.length > 0) && !signal.aborted) {
       // Fill up to maxConcurrent

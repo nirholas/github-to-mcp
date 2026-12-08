@@ -118,7 +118,7 @@ export async function addMcpServer(
   serverName: string,
   serverConfig: McpServerConfig
 ): Promise<void> {
-  let config = await readMcpConfig(client);
+  const config = await readMcpConfig(client);
 
   if (client === 'claude') {
     const claudeConfig = (config as ClaudeDesktopConfig) || {};

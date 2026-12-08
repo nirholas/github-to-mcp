@@ -260,7 +260,8 @@ function PlaygroundV2Content() {
 
   // Last resource read
   const lastResourceRead = playground.resources.reads[0];
-  const resourceLastContents = lastResourceRead?.contents;
+  // The read result wraps a list of entries; the panel renders one entry at a time.
+  const resourceLastContents = lastResourceRead?.contents?.contents[0] ?? null;
   const resourceLastError = lastResourceRead?.error;
   const isResourceReading = lastResourceRead?.status === 'pending' || lastResourceRead?.status === 'loading';
 
@@ -456,7 +457,7 @@ function PlaygroundV2Content() {
                             onSelectResource={(res: AnyResource) => playground.setSelectedResource(res)}
                             onRead={handleResourceRead}
                             isReading={isResourceReading}
-                            lastContents={resourceLastContents as any}
+                            lastContents={resourceLastContents}
                             lastError={resourceLastError}
                           />
                         ) : (
@@ -480,7 +481,7 @@ function PlaygroundV2Content() {
                             onSelectPrompt={(prompt: AnyPrompt) => playground.setSelectedPrompt(prompt)}
                             onExecute={handlePromptExecute}
                             isExecuting={isPromptExecuting}
-                            lastMessages={promptLastMessages as any}
+                            lastMessages={promptLastMessages}
                             lastError={promptLastError}
                           />
                         ) : (

@@ -53,7 +53,7 @@ const isValidGithubUrl = (url: string): boolean => {
 };
 
 const extractRepoInfo = (url: string): { owner: string; repo: string } | null => {
-  const match = url.match(/github\.com\/([^\/]+)\/([^\/]+)/i);
+  const match = url.match(/github\.com\/([^/]+)\/([^/]+)/i);
   if (match) {
     return { owner: match[1], repo: match[2].replace(/\.git$/, '') };
   }
@@ -214,7 +214,8 @@ export default function BatchConvert({
       ));
       
       return result;
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught instanceof Error ? caught : new Error(String(caught));
       if (err.name === 'AbortError') {
         setItems(prev => prev.map(i => 
           i.id === item.id 
@@ -243,7 +244,7 @@ export default function BatchConvert({
 
     const pendingItems = items.filter(i => i.status === 'pending');
     const queue = [...pendingItems];
-    const running: Promise<any>[] = [];
+    const running: Promise<unknown>[] = [];
 
     while ((queue.length > 0 || running.length > 0) && !signal.aborted) {
       // Fill up to maxConcurrent

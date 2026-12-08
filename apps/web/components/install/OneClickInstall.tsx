@@ -100,8 +100,8 @@ export default function OneClickInstall({
         // Check for Node.js (via API endpoint if available)
         let nodeVersion: string | undefined;
         let npmVersion: string | undefined;
-        let hasDocker = false;
-        let hasPython = false;
+        const hasDocker = false;
+        const hasPython = false;
 
         // Simulate detection (in real app, would hit an API)
         const detection: PlatformDetection = {

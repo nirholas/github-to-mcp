@@ -662,7 +662,7 @@ NODE_ENV=production
             </div>
             <div>
               <div className="text-neutral-300 font-medium">Download files</div>
-              <div className="text-neutral-500 text-xs">Click "Download All" button</div>
+              <div className="text-neutral-500 text-xs">Click &quot;Download All&quot; button</div>
             </div>
           </div>
           <div className="flex items-start gap-3">

@@ -38,7 +38,7 @@ export function usePlatformDetection(): UsePlatformDetectionReturn {
       const arch = ua.includes('arm') || ua.includes('aarch64') ? 'arm64' : 'x64';
 
       // Check for platform-specific hints
-      const platform = (navigator as any).userAgentData?.platform?.toLowerCase();
+      const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform?.toLowerCase();
       if (platform) {
         if (platform.includes('mac')) os = 'macos';
         else if (platform.includes('win')) os = 'windows';

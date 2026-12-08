@@ -197,7 +197,7 @@ export default function DeployButton({ result, onDeploy, className = '' }: Deplo
 
                     {/* Features */}
                     <div className="space-y-3">
-                      <h3 className="text-sm font-medium text-neutral-400">What you'll get:</h3>
+                      <h3 className="text-sm font-medium text-neutral-400">What you&apos;ll get:</h3>
                       {[
                         { icon: Globe, label: 'Instant endpoint URL', desc: 'No server setup required' },
                         { icon: Zap, label: 'Edge deployment', desc: 'Global low-latency access' },

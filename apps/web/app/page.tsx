@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import Header from '@/components/Header'
 import Hero from '@/components/Hero'
 import ProductCards from '@/components/ProductCards'
@@ -28,12 +29,12 @@ export default function Home() {
           transition={{ delay: 0.35 }}
           className="flex flex-wrap justify-center gap-4 mt-12 mb-8"
         >
-          <a
+          <Link
             href="/#how-it-works"
             className="px-6 py-3 bg-transparent border border-neutral-700 rounded-xl font-semibold text-white hover:border-neutral-500 hover:bg-white/5 transition-all"
           >
             How It Works
-          </a>
+          </Link>
           <a
             href="/playground"
             className="px-6 py-3 bg-transparent border border-neutral-700 rounded-xl font-semibold text-white hover:border-neutral-500 hover:bg-white/5 transition-all"

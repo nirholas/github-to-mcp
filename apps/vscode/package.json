@@ -372,7 +372,7 @@
     "@types/vscode": "^1.144.0",
     "@vscode/test-electron": "^2.5.2",
     "esbuild": "^0.25.0",
-    "eslint": "^8.57.1",
+    "eslint": "^9.39.5",
     "typescript": "^5.9.3"
   },
   "dependencies": {

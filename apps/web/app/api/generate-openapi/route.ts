@@ -3,7 +3,6 @@
  * POST /api/generate-openapi
  */
 
-// @ts-nocheck - Temporarily disabled due to missing openapi-parser types
 import { NextRequest, NextResponse } from 'next/server';
 import { generateOpenApiFromCodeWithDetails } from '@github-to-mcp/openapi-parser';
 import type { FileContent, GeneratorOptions } from '@github-to-mcp/openapi-parser';

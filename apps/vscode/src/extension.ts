@@ -35,7 +35,7 @@ let historyProvider: HistoryProvider;
 let serversProvider: McpServersTreeView;
 let toolsProvider: ToolsExplorerView;
 let storageService: StorageService;
-let outputChannel = getOutputChannel();
+const outputChannel = getOutputChannel();
 
 export function activate(context: vscode.ExtensionContext): void {
   outputChannel.info('GitHub to MCP extension activating...');

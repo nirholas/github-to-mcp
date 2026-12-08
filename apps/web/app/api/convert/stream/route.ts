@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
         const { generateFromGithub } = await import('@nirholas/github-to-mcp');
         
         // Create a wrapper that will be used for streaming updates
-        let currentProgress = 15;
+        const currentProgress = 15;
         
         // We'll call the actual generation, but simulate progress steps
         const progressUpdates = [

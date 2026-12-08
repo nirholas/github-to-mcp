@@ -178,7 +178,7 @@ export default function BatchConvertClient() {
         >
           <h3 className="text-sm font-medium text-white mb-2">Pro Tips</h3>
           <ul className="text-sm text-neutral-500 space-y-1">
-            <li>• Drag to reorder URLs - they'll be processed in order</li>
+            <li>• Drag to reorder URLs - they&apos;ll be processed in order</li>
             <li>• Use Import URLs to paste a list from a text file</li>
             <li>• Failed conversions can be retried without re-adding URLs</li>
             <li>• Results are preserved even if you navigate away</li>
