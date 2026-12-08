@@ -18,6 +18,11 @@ vi.mock('@octokit/rest', () => ({
   }); }),
 }));
 
+/** Octokit rejects a missing path with an error carrying HTTP status 404. */
+function notFound(): Error {
+  return Object.assign(new Error('Not Found'), { status: 404 });
+}
+
 describe('GithubClient', () => {
   let client: GithubClient;
 
@@ -189,7 +194,7 @@ describe('GithubClient', () => {
     });
 
     it('should return null on 404 error', async () => {
-      (client as any).octokit.repos.getContent.mockRejectedValue(new Error('Not Found'));
+      (client as any).octokit.repos.getContent.mockRejectedValue(notFound());
 
       const result = await client.getFileContent('owner', 'repo', 'nonexistent.ts');
 
@@ -240,7 +245,7 @@ describe('GithubClient', () => {
     });
 
     it('should return empty array on error', async () => {
-      (client as any).octokit.repos.getContent.mockRejectedValue(new Error('Not Found'));
+      (client as any).octokit.repos.getContent.mockRejectedValue(notFound());
 
       const result = await client.listDirectory('owner', 'repo', 'nonexistent');
 
@@ -257,6 +262,9 @@ describe('GithubClient', () => {
       });
 
       (client as any).octokit.repos.getContent.mockImplementation(async ({ path }: { path: string }) => {
+        if (path === '') {
+          return { data: [{ type: 'file', path: 'openapi.json', sha: 'abc' }] };
+        }
         if (path === 'openapi.json') {
           return {
             data: {
@@ -267,7 +275,7 @@ describe('GithubClient', () => {
             },
           };
         }
-        throw new Error('Not Found');
+        throw notFound();
       });
 
       const result = await client.findApiSpecs('owner', 'repo');
@@ -285,6 +293,9 @@ describe('GithubClient', () => {
       });
 
       (client as any).octokit.repos.getContent.mockImplementation(async ({ path }: { path: string }) => {
+        if (path === '') {
+          return { data: [{ type: 'file', path: 'swagger.json', sha: 'abc' }] };
+        }
         if (path === 'swagger.json') {
           return {
             data: {
@@ -295,16 +306,18 @@ describe('GithubClient', () => {
             },
           };
         }
-        throw new Error('Not Found');
+        throw notFound();
       });
 
       const result = await client.findApiSpecs('owner', 'repo');
 
-      expect(result.length).toBeGreaterThanOrEqual(0);
+      expect(result).toHaveLength(1);
+      expect(result[0].type).toBe('swagger');
+      expect(result[0].version).toBe('2.0');
     });
 
     it('should return empty array when no specs found', async () => {
-      (client as any).octokit.repos.getContent.mockRejectedValue(new Error('Not Found'));
+      (client as any).octokit.repos.getContent.mockRejectedValue(notFound());
 
       const result = await client.findApiSpecs('owner', 'repo');
 
@@ -328,7 +341,7 @@ describe('GithubClient', () => {
             },
           };
         }
-        throw new Error('Not Found');
+        throw notFound();
       });
 
       const result = await client.getReadme('owner', 'repo');
@@ -351,7 +364,7 @@ describe('GithubClient', () => {
             },
           };
         }
-        throw new Error('Not Found');
+        throw notFound();
       });
 
       const result = await client.getReadme('owner', 'repo');
@@ -360,7 +373,7 @@ describe('GithubClient', () => {
     });
 
     it('should return null when README not found', async () => {
-      (client as any).octokit.repos.getContent.mockRejectedValue(new Error('Not Found'));
+      (client as any).octokit.repos.getContent.mockRejectedValue(notFound());
 
       const result = await client.getReadme('owner', 'repo');
 

@@ -10,14 +10,64 @@
  */
 
 import { Octokit } from '@octokit/rest';
+import { parse as parseYaml } from 'yaml';
 import { RepoMetadata, FileContent, ApiSpec } from './types';
+
+export interface GithubClientOptions {
+  baseUrl?: string;
+}
+
+const noop = () => undefined;
+
+/** Parse a spec file by its extension: YAML for .yaml/.yml, JSON otherwise. */
+function parseSpecDocument(path: string, content: string): any {
+  return /\.ya?ml$/i.test(path) ? parseYaml(content) : JSON.parse(content);
+}
+
+/**
+ * Rethrow a GitHub rate-limit failure as an actionable error. Any other error is
+ * returned unchanged so the caller decides what to do with it.
+ */
+function explainRateLimit(error: unknown): unknown {
+  const status = (error as { status?: number }).status;
+  const headers = (error as { response?: { headers?: Record<string, string> } }).response?.headers ?? {};
+  const message = error instanceof Error ? error.message : String(error);
+  if (status === 429 || (status === 403 && (headers['x-ratelimit-remaining'] === '0' || /rate limit/i.test(message)))) {
+    const reset = Number(headers['x-ratelimit-reset']);
+    const resetNote = reset ? ` Resets at ${new Date(reset * 1000).toISOString()}.` : '';
+    return new Error(
+      `GitHub API rate limit exceeded.${resetNote} Set GITHUB_TOKEN (or pass a token) to raise the limit from 60 to 5000 requests per hour.`
+    );
+  }
+  return error;
+}
+
+/**
+ * Probing for files that may not exist is routine, so a 404 maps to `empty`.
+ * Anything else (rate limit, server error, network failure) is a real failure
+ * and must not be reported as "the file is missing".
+ */
+function missingOrThrow<T>(error: unknown, empty: T): T {
+  if ((error as { status?: number }).status === 404) {
+    return empty;
+  }
+  throw explainRateLimit(error);
+}
 
 export class GithubClient {
   private octokit: Octokit;
 
-  constructor(token?: string) {
+  /**
+   * @param token GitHub token. Falls back to the GITHUB_TOKEN environment variable.
+   * @param options.baseUrl API root, for GitHub Enterprise Server (default https://api.github.com).
+   */
+  constructor(token?: string, options: GithubClientOptions = {}) {
     this.octokit = new Octokit({
-      auth: token
+      auth: token || process.env.GITHUB_TOKEN || undefined,
+      baseUrl: options.baseUrl,
+      // Probing for files that may not exist makes 404s routine, and Octokit
+      // logs every failed request. Errors that matter are thrown by this class.
+      log: { debug: noop, info: noop, warn: console.warn, error: noop }
     });
   }
 
@@ -27,7 +77,7 @@ export class GithubClient {
   parseGithubUrl(url: string): RepoMetadata {
     // Handle URLs with /tree/branch pattern
     // Format: github.com/owner/repo/tree/branch[/path]
-    const treeMatch = url.match(/github\.com\/([^\/]+)\/([^\/]+)\/tree\/(.+)/);
+    const treeMatch = url.match(/github\.com\/([^/]+)\/([^/]+)\/tree\/(.+)/);
     if (treeMatch) {
       const owner = treeMatch[1];
       const repo = treeMatch[2].replace('.git', '');
@@ -89,8 +139,8 @@ export class GithubClient {
     }
     
     const patterns = [
-      /github\.com\/([^\/]+)\/([^\/]+)$/,
-      /github\.com\/([^\/]+)\/([^\/]+)/
+      /github\.com\/([^/]+)\/([^/]+)$/,
+      /github\.com\/([^/]+)\/([^/]+)/
     ];
 
     for (const pattern of patterns) {
@@ -112,10 +162,12 @@ export class GithubClient {
    * Get repository metadata
    */
   async getRepoMetadata(owner: string, repo: string) {
-    const { data } = await this.octokit.repos.get({
-      owner,
-      repo
-    });
+    let data;
+    try {
+      ({ data } = await this.octokit.repos.get({ owner, repo }));
+    } catch (error) {
+      throw explainRateLimit(error);
+    }
 
     return {
       stars: data.stargazers_count,
@@ -159,7 +211,7 @@ export class GithubClient {
 
       return null;
     } catch (error) {
-      return null;
+      return missingOrThrow(error, null);
     }
   }
 
@@ -191,7 +243,7 @@ export class GithubClient {
         sha: item.sha
       }));
     } catch (error) {
-      return [];
+      return missingOrThrow(error, []);
     }
   }
 
@@ -222,12 +274,19 @@ export class GithubClient {
       '.well-known/openapi.json'
     ];
 
+    // One listing of the root tells us which candidates can exist, so a repo
+    // without specs costs 1 request instead of 13 (the anonymous limit is 60/hour).
+    const rootEntries = new Set((await this.listDirectory(owner, repo, '', branch)).map(entry => entry.path));
+
     for (const location of locations) {
+      if (!rootEntries.has(location.split('/')[0])) {
+        continue;
+      }
       const file = await this.getFileContent(owner, repo, location, branch);
       
       if (file) {
         try {
-          const spec = JSON.parse(file.content);
+          const spec = parseSpecDocument(file.path, file.content);
           
           // Determine type and version
           let type: 'openapi' | 'swagger' = 'openapi';
@@ -248,7 +307,7 @@ export class GithubClient {
             path: location
           });
         } catch (error) {
-          // Not JSON, try YAML
+          // Not a parseable document: skip this candidate.
           continue;
         }
       }
@@ -309,7 +368,12 @@ export class GithubClient {
    * Rate limit info
    */
   async getRateLimit() {
-    const { data } = await this.octokit.rateLimit.get();
+    let data;
+    try {
+      ({ data } = await this.octokit.rateLimit.get());
+    } catch (error) {
+      throw explainRateLimit(error);
+    }
     return {
       remaining: data.rate.remaining,
       limit: data.rate.limit,
