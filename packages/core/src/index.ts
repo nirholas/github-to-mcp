@@ -272,9 +272,7 @@ export class GithubToMcpGenerator {
           required: []
         },
         implementation: `async function get_readme() {
-  const response = await fetch('https://api.github.com/repos/${owner}/${repo}/readme', {
-    headers: { 'Accept': 'application/vnd.github.raw' }
-  });
+  const response = await githubFetch('https://api.github.com/repos/${owner}/${repo}/readme', 'application/vnd.github.raw');
   if (!response.ok) {
     if (response.status === 404) {
       return { content: [{ type: 'text', text: 'No README found in this repository.' }] };
@@ -301,7 +299,7 @@ export class GithubToMcpGenerator {
         },
         implementation: `async function list_files(args: { path?: string }) {
   const path = args.path || '';
-  const response = await fetch(\`https://api.github.com/repos/${owner}/${repo}/contents/\${path}\`);
+  const response = await githubFetch(\`https://api.github.com/repos/${owner}/${repo}/contents/\${path}\`);
   if (!response.ok) {
     if (response.status === 404) {
       return { content: [{ type: 'text', text: \`Directory not found: \${path || '/'}\` }] };
@@ -328,9 +326,7 @@ export class GithubToMcpGenerator {
           required: ['path']
         },
         implementation: `async function read_file(args: { path: string }) {
-  const response = await fetch(\`https://api.github.com/repos/${owner}/${repo}/contents/\${args.path}\`, {
-    headers: { 'Accept': 'application/vnd.github.raw' }
-  });
+  const response = await githubFetch(\`https://api.github.com/repos/${owner}/${repo}/contents/\${args.path}\`, 'application/vnd.github.raw');
   if (!response.ok) {
     if (response.status === 404) {
       return { content: [{ type: 'text', text: \`File not found: \${args.path}. Use list_files to see available files.\` }] };
@@ -355,10 +351,10 @@ export class GithubToMcpGenerator {
           required: ['query']
         },
         implementation: `async function search_code(args: { query: string }) {
-  const response = await fetch(\`https://api.github.com/search/code?q=\${encodeURIComponent(args.query)}+repo:${owner}/${repo}\`);
+  const response = await githubFetch(\`https://api.github.com/search/code?q=\${encodeURIComponent(args.query)}+repo:${owner}/${repo}\`);
   if (!response.ok) {
     if (response.status === 403) {
-      return { content: [{ type: 'text', text: 'GitHub API rate limit exceeded. Try again later or use a GitHub token.' }] };
+      return { content: [{ type: 'text', text: 'GitHub API rate limit exceeded, or code search needs authentication. Set the GITHUB_TOKEN environment variable for this server (60 requests per hour without it, 5000 with it).' }] };
     }
     if (response.status === 422) {
       return { content: [{ type: 'text', text: 'Search query invalid. Try a simpler search term.' }] };
@@ -636,6 +632,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   }
 });
 
+// GitHub API access. Set GITHUB_TOKEN to raise the rate limit from 60 to 5000
+// requests per hour (code search always needs a token).
+function githubFetch(url: string, accept = 'application/vnd.github+json'): Promise<Response> {
+  const headers: Record<string, string> = { 'Accept': accept, 'User-Agent': '${repoName}-mcp' };
+  if (process.env.GITHUB_TOKEN) {
+    headers['Authorization'] = \`Bearer \${process.env.GITHUB_TOKEN}\`;
+  }
+  return fetch(url, { headers });
+}
+
 // Tool functions
 ${implementations}
 
@@ -665,6 +671,13 @@ main().catch(console.error);
       name: `${repoName}-mcp`,
       version: '1.0.0',
       type: 'module',
+      scripts: {
+        start: 'node index.ts'
+      },
+      engines: {
+        // Node strips TypeScript types natively from 22.18 onwards.
+        node: '>=22.18'
+      },
       dependencies: {
         '@modelcontextprotocol/sdk': '^1.0.0'
       }
@@ -702,7 +715,25 @@ npm install
 ## Usage
 
 \`\`\`bash
-node index.ts
+npm start
+\`\`\`
+
+Requires Node.js 22.18 or newer, which runs the TypeScript file directly.
+Set \`GITHUB_TOKEN\` to raise the GitHub API rate limit from 60 to 5000
+requests per hour.
+
+## Use with an MCP client
+
+\`\`\`json
+{
+  "mcpServers": {
+    "${repoName}": {
+      "command": "node",
+      "args": ["/absolute/path/to/this/directory/index.ts"],
+      "env": { "GITHUB_TOKEN": "<your token, optional>" }
+    }
+  }
+}
 \`\`\`
 `;
   }
