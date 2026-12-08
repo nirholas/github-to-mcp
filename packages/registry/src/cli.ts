@@ -9,7 +9,7 @@ import chalk from 'chalk';
 import ora from 'ora';
 import { McpRegistry } from './registry';
 import { popularEntries } from './popular';
-import type { RegistryEntrySummary, InstallOptions } from './types';
+import type { InstallOptions } from './types';
 
 // Dynamic import for cli-table3
 async function importTable() {
