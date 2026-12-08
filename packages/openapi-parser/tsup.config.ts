@@ -1,9 +1,9 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: ['src/index.ts', 'src/cli.ts'],
   format: ['esm'],
-  dts: false, // Temporarily disabled due to OpenAPI type version conflicts
+  dts: { entry: ['src/index.ts'] },
   sourcemap: true,
   clean: true,
   target: 'es2022',

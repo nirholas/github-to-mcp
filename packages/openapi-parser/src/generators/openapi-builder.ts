@@ -15,6 +15,14 @@ import {
 import { OpenAPIV3_1 } from 'openapi-types';
 
 /**
+ * A schema while it is being assembled. openapi-types 12.1.3 declares the 3.1
+ * array `items` with the 3.0 schema type, so no 3.1 schema with `items`
+ * satisfies its own `SchemaObject` union. Drafts are plain records and are cast
+ * to `SchemaObject` once, where they are returned.
+ */
+type SchemaDraft = Record<string, unknown>;
+
+/**
  * OpenAPI specification builder
  */
 export class OpenApiBuilder {
@@ -151,7 +159,9 @@ export class OpenApiBuilder {
       }
 
       const operation = this.buildOperation(route);
-      (paths[path] as OpenAPIV3_1.PathItemObject)[route.method] = operation;
+      // The 3.1 operation type nests 3.0 schema types (see SchemaDraft), so a
+      // 3.1 operation is not assignable to the path item slot it belongs in.
+      Object.assign(paths[path] as OpenAPIV3_1.PathItemObject, { [route.method]: operation });
     }
 
     return paths;
@@ -229,7 +239,7 @@ export class OpenApiBuilder {
         format: param.format,
         enum: param.enum,
         default: param.defaultValue,
-      }),
+      }) as OpenAPIV3_1.ParameterObject['schema'],
     };
 
     if (this.options.includeExamples && param.example !== undefined) {
@@ -351,7 +361,7 @@ export class OpenApiBuilder {
    * Convert internal schema to OpenAPI schema
    */
   private convertToOpenAPISchema(schema: JsonSchemaDefinition): OpenAPIV3_1.SchemaObject {
-    const result: OpenAPIV3_1.SchemaObject = {};
+    const result: SchemaDraft = {};
 
     if (schema.$ref) {
       return { $ref: schema.$ref } as OpenAPIV3_1.SchemaObject;
@@ -367,10 +377,11 @@ export class OpenApiBuilder {
     }
 
     if (schema.properties) {
-      result.properties = {};
+      const properties: Record<string, OpenAPIV3_1.SchemaObject> = {};
       for (const [name, prop] of Object.entries(schema.properties)) {
-        result.properties[name] = this.convertToOpenAPISchema(prop);
+        properties[name] = this.convertToOpenAPISchema(prop);
       }
+      result.properties = properties;
     }
 
     if (schema.required) {
@@ -433,7 +444,7 @@ export class OpenApiBuilder {
     if (schema.maxLength !== undefined) result.maxLength = schema.maxLength;
     if (schema.pattern !== undefined) result.pattern = schema.pattern;
 
-    return result;
+    return result as OpenAPIV3_1.SchemaObject;
   }
 
   /**
@@ -487,7 +498,7 @@ export class OpenApiBuilder {
     
     if (typeof obj === 'string') {
       // Check if string needs quoting
-      if (obj.includes('\n') || obj.includes(':') || obj.includes('#') || obj.match(/^[\[\]{},]/)) {
+      if (obj.includes('\n') || obj.includes(':') || obj.includes('#') || obj.match(/^[[\]{},]/)) {
         return `"${obj.replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`;
       }
       return obj;

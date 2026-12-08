@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * @fileoverview Command-line interface
  * @copyright Copyright (c) 2024-2026 nirholas
@@ -10,7 +11,6 @@ import ora from 'ora';
 import inquirer from 'inquirer';
 import { OpenApiToMcp } from './index.js';
 import type { ConverterConfig } from './index.js';
-import { promises as fs } from 'fs';
 
 const program = new Command();
 
