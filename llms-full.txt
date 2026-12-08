@@ -1,18 +1,67 @@
-# github-to-mcp
+# GitHub to MCP (full reference for agents)
 
-> Convert GitHub repositories to MCP servers automatically. Extract tools from OpenAPI, GraphQL & REST APIs for Claude Desktop, Cursor, Windsurf, Cline & VS Code. AI-powered code generation creates type-safe TypeScript/Python MCP servers. Zero config setup - just paste a repo URL. Built for AI assistants & LLM tool integration.
+> GitHub to MCP generates a Model Context Protocol (MCP) server from a GitHub repository, and converts API specs into MCP tool definitions. Repository: https://github.com/nirholas/github-to-mcp. Short index: https://github.com/nirholas/github-to-mcp/blob/main/llms.txt
 
-## Overview
+## What it does
 
-github-to-mcp is an open-source project by nirholas. Convert GitHub repositories to MCP servers automatically. Extract tools from OpenAPI, GraphQL & REST APIs for Claude Desktop, Cursor, Windsurf, Cline & VS Code. AI-powered code generation creates type-safe TypeScript/Python MCP servers. Zero config setup - just paste a repo URL. Built for AI assistants & LLM tool integration.
+1. Fetches repository metadata and the README from the GitHub API.
+2. Classifies the repository (API SDK, CLI tool, library, documentation, MCP server and others).
+3. Extracts tools from the enabled sources: README (command and function patterns), OpenAPI/Swagger specs (JSON or YAML found in the repository), code (Python `@mcp.tool` style decorators, TypeScript server registrations and more), plus GraphQL, gRPC and MCP introspection when selected.
+4. Adds four universal tools to every result: `get_readme`, `list_files`, `read_file`, `search_code`.
+5. Writes a TypeScript server (`index.ts`, `package.json`, `README.md`), a Python server (`server.py`) or a `tools.json` description.
 
-## Repository
+## Install and run (from source)
 
-- URL: https://github.com/nirholas/github-to-mcp
-- Language: TypeScript
-- License: MIT
-- Author: nirholas
+Requires Node.js 22.18 or newer and pnpm.
 
-## Contributing
+```bash
+git clone https://github.com/nirholas/github-to-mcp.git
+cd github-to-mcp
+pnpm install
+pnpm --filter @github-to-mcp/openapi-parser --filter @nirholas/github-to-mcp build
+node packages/core/dist/cli.mjs https://github.com/octocat/Hello-World
+cd mcp-tools/Hello-World && npm install && npm start
+```
 
-Contributions are welcome. See CONTRIBUTING.md for guidelines.
+The published npm package `@nirholas/github-to-mcp` (1.0.1 at the time of writing) does not contain the CLI binary, so `npx @nirholas/github-to-mcp` does not work yet. Build from source.
+
+## CLI
+
+`github-to-mcp [options] <urls...>` converts repositories. Options: `-o, --output <typescript|json|python>`, `-d, --dir <path>` (parent directory, default `./mcp-tools`, server goes to `<dir>/<repo-name>/`), `-f, --file <path>` (URL list), `--sources <list>` (default `readme,openapi,code`), `--token <token>`, `--no-cache`, `--follow-docs`, `--depth <n>`, `--config <json file>`, `-i, --interactive`, `-w, --watch`, `-v, --verbose`, `-q, --quiet`. Subcommands: `validate <file>` and `install <url>` (`--claude`, `--cursor`, `--vscode`, `--all`, `--dry-run`).
+
+## Library
+
+```javascript
+import { generateFromGithub } from '@nirholas/github-to-mcp';
+
+const result = await generateFromGithub('https://github.com/octocat/Hello-World', {
+  githubToken: process.env.GITHUB_TOKEN,
+});
+result.tools;            // extracted tools: name, description, inputSchema, source
+result.classification;   // detected repository type
+result.generate();       // server code as a string
+await result.save('./my-mcp-server');
+```
+
+Options are documented in https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/reference/config.md
+
+## GitHub API behaviour
+
+- `GITHUB_TOKEN` (or `githubToken`, or `--token`) is used for the converter and is read by the generated servers. Anonymous access allows 60 requests per hour; a token allows 5000.
+- A missing file or directory (HTTP 404) is treated as absent. A rate-limit response raises an error that includes the reset time and names `GITHUB_TOKEN`. Other failures are raised.
+- Generated servers call the GitHub REST API at runtime; `search_code` needs a token because GitHub requires authentication for code search.
+
+## Other packages
+
+- `@github-to-mcp/openapi-parser`: `parseSpec(input, { format })` returns `{ info, tools, auth }` for OpenAPI, AsyncAPI, GraphQL, gRPC, Postman, Insomnia and HAR. The `mcp-convert` binary is its CLI.
+- `@github-to-mcp/mcp-server`: an MCP server (stdio) exposing the converter as 14 tools such as `convert_repo`, `list_extracted_tools`, `validate_mcp_server`, `generate_claude_config`, `generate_cursor_config`, `analyze_repo_structure`, `convert_openapi_to_mcp` and `get_tool_template`.
+- `@github-to-mcp/registry`: a registry of pre-converted servers.
+- `apps/web`: Next.js web UI and playground. `apps/vscode`: VS Code extension.
+
+## Examples
+
+See https://github.com/nirholas/github-to-mcp/blob/main/examples/README.md: `openapi-to-tools.mjs` (offline) and `repo-to-mcp-server.mjs` (real repository, server started and its tools listed over stdio). Tests: `tests/examples.test.ts`.
+
+## Development
+
+`pnpm install`, `pnpm run build`, `pnpm run typecheck`, `pnpm run lint`, `pnpm test`.

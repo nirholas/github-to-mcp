@@ -21,11 +21,13 @@ https://github.com/stripe/stripe-node
 
 ### Using the CLI
 
+From a built clone of the repository (see [Installation](installation.md)):
+
 ```bash
-npx @nirholas/github-to-mcp https://github.com/stripe/stripe-node -o ./stripe-mcp
+node packages/core/dist/cli.mjs https://github.com/stripe/stripe-node --dir ./stripe-mcp
 ```
 
-This will create a complete MCP server in the `./stripe-mcp` directory.
+This writes a complete MCP server to `./stripe-mcp/stripe-node/`. Without a `GITHUB_TOKEN`, GitHub allows 60 API requests per hour; set one for larger repositories.
 
 ### Using the API
 
@@ -35,7 +37,10 @@ import { generateFromGithub } from '@nirholas/github-to-mcp';
 const result = await generateFromGithub('https://github.com/stripe/stripe-node');
 
 console.log(`Generated ${result.tools.length} tools`);
-console.log('Tools:', result.tools.map(t => t.name));
+console.log(
+  'Tools:',
+  result.tools.map((t) => t.name)
+);
 
 // Save to disk
 await result.save('./stripe-mcp');
@@ -46,14 +51,9 @@ await result.save('./stripe-mcp');
 The generated MCP server includes:
 
 ```
-stripe-mcp/
-├── package.json          # Dependencies and scripts
-├── server.mjs            # Main MCP server code
-├── tools/                # Generated tool implementations
-│   ├── read_file.mjs
-│   ├── list_files.mjs
-│   ├── search_code.mjs
-│   └── get_readme.mjs
+stripe-mcp/stripe-node/
+├── index.ts              # The MCP server, run directly by Node.js 22.18+
+├── package.json          # Dependencies, `npm start`, engines
 └── README.md             # Usage instructions
 ```
 
@@ -62,7 +62,7 @@ stripe-mcp/
 Start the MCP server locally:
 
 ```bash
-cd stripe-mcp
+cd stripe-mcp/stripe-node
 npm install
 npm start
 ```
@@ -80,7 +80,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "stripe": {
       "command": "node",
-      "args": ["/path/to/stripe-mcp/server.mjs"]
+      "args": ["/path/to/stripe-mcp/stripe-node/index.ts"]
     }
   }
 }
@@ -100,7 +100,7 @@ Add to your Cursor MCP configuration:
     "servers": {
       "stripe": {
         "command": "node",
-        "args": ["/path/to/stripe-mcp/server.mjs"]
+        "args": ["/path/to/stripe-mcp/stripe-node/index.ts"]
       }
     }
   }
@@ -115,23 +115,23 @@ For the Stripe SDK, you'll get these tools:
 
 ### Universal Tools (Always Included)
 
-| Tool | Description |
-|------|-------------|
-| `get_readme` | Fetch the README content |
-| `list_files` | Browse directory structure |
-| `read_file` | Read any file's contents |
-| `search_code` | Search for code patterns |
+| Tool          | Description                |
+| ------------- | -------------------------- |
+| `get_readme`  | Fetch the README content   |
+| `list_files`  | Browse directory structure |
+| `read_file`   | Read any file's contents   |
+| `search_code` | Search for code patterns   |
 
 ### Extracted Tools (From OpenAPI Spec)
 
 Since Stripe has an OpenAPI specification, additional tools are extracted:
 
-| Tool | Description |
-|------|-------------|
-| `create_customer` | Create a new customer |
-| `list_charges` | List all charges |
+| Tool                    | Description             |
+| ----------------------- | ----------------------- |
+| `create_customer`       | Create a new customer   |
+| `list_charges`          | List all charges        |
 | `create_payment_intent` | Create a payment intent |
-| ... | And many more! |
+| ...                     | And many more!          |
 
 ---
 
@@ -141,15 +141,15 @@ Once connected, you can have conversations like:
 
 > **You:** What's in the Stripe SDK readme?
 >
-> **Claude:** *Uses `get_readme` tool* The Stripe Node.js SDK provides access to the Stripe API...
+> **Claude:** _Uses `get_readme` tool_ The Stripe Node.js SDK provides access to the Stripe API...
 
 > **You:** Show me how to create a customer
 >
-> **Claude:** *Uses `search_code` and `read_file` tools* Here's the code for creating a customer...
+> **Claude:** _Uses `search_code` and `read_file` tools_ Here's the code for creating a customer...
 
 > **You:** List all the API files
 >
-> **Claude:** *Uses `list_files` tool* Here are the files in the `lib/resources/` directory...
+> **Claude:** _Uses `list_files` tool_ Here are the files in the `lib/resources/` directory...
 
 ---
 

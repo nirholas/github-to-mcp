@@ -11,7 +11,7 @@ Use GitHub to MCP with Cursor IDE for AI-assisted coding with full codebase cont
 ## Step 1: Generate Your MCP Server
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/owner/repo -o ~/mcp-servers/my-repo
+npx @nirholas/github-to-mcp https://github.com/owner/repo --dir ~/mcp-servers/my-repo
 ```
 
 ## Step 2: Configure Cursor
@@ -71,7 +71,7 @@ Ask questions about the connected repository:
 
 > **You:** How does the authentication middleware work?
 >
-> **Cursor:** *Uses MCP tools to search and read files* The authentication middleware in this repo...
+> **Cursor:** _Uses MCP tools to search and read files_ The authentication middleware in this repo...
 
 ### In Composer (Cmd+K)
 
@@ -79,7 +79,7 @@ Reference MCP tools when generating code:
 
 > **You:** Create a new endpoint similar to the existing /users endpoint
 >
-> **Cursor:** *Uses `search_code` to find the users endpoint, `read_file` to understand the pattern*
+> **Cursor:** _Uses `search_code` to find the users endpoint, `read_file` to understand the pattern_
 
 ### Context Awareness
 
@@ -121,7 +121,7 @@ Generate MCP servers for libraries you use:
 
 ```bash
 # Your project's main dependency
-npx @nirholas/github-to-mcp https://github.com/prisma/prisma -o ~/mcp-servers/prisma
+npx @nirholas/github-to-mcp https://github.com/prisma/prisma --dir ~/mcp-servers/prisma
 ```
 
 Then ask Cursor about Prisma patterns while coding.
@@ -129,7 +129,7 @@ Then ask Cursor about Prisma patterns while coding.
 ### 2. Reference Documentation Repos
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/vercel/next.js -o ~/mcp-servers/nextjs
+npx @nirholas/github-to-mcp https://github.com/vercel/next.js --dir ~/mcp-servers/nextjs
 ```
 
 Ask about Next.js best practices with real code context.
@@ -139,7 +139,7 @@ Ask about Next.js best practices with real code context.
 When dependencies update, regenerate:
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/prisma/prisma -o ~/mcp-servers/prisma --force
+npx @nirholas/github-to-mcp https://github.com/prisma/prisma --dir ~/mcp-servers/prisma
 ```
 
 ## Troubleshooting
@@ -160,7 +160,7 @@ For large repos, optimize your MCP server:
 ```bash
 npx @nirholas/github-to-mcp <url> \
   --exclude-tools get_readme \
-  -o ~/mcp-servers/my-repo
+  --dir ~/mcp-servers/my-repo
 ```
 
 ### Permission Errors

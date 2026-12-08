@@ -90,12 +90,7 @@ Create a VS Code task to manage MCP servers:
       "label": "Generate MCP Server",
       "type": "shell",
       "command": "npx",
-      "args": [
-        "@nirholas/github-to-mcp",
-        "${input:repoUrl}",
-        "-o",
-        "${workspaceFolder}/mcp-server"
-      ]
+      "args": ["@nirholas/github-to-mcp", "${input:repoUrl}", "-o", "${workspaceFolder}/mcp-server"]
     }
   ],
   "inputs": [
@@ -138,7 +133,7 @@ Add a setup script to package.json:
 ```json
 {
   "scripts": {
-    "setup:mcp": "npx @nirholas/github-to-mcp https://github.com/owner/repo -o ./mcp-server",
+    "setup:mcp": "npx @nirholas/github-to-mcp https://github.com/owner/repo --dir ./mcp-server",
     "mcp:start": "node ./mcp-server/server.mjs"
   }
 }
@@ -147,7 +142,7 @@ Add a setup script to package.json:
 ## GitHub Copilot Integration
 
 !!! note "Coming Soon"
-    Native MCP support in GitHub Copilot Chat is planned. Until then, use Continue or custom integrations.
+Native MCP support in GitHub Copilot Chat is planned. Until then, use Continue or custom integrations.
 
 ### Current Workaround
 
@@ -183,9 +178,7 @@ Add snippets for MCP generation:
 {
   "Generate MCP": {
     "prefix": "genmcp",
-    "body": [
-      "npx @nirholas/github-to-mcp $1 -o ./$2-mcp"
-    ],
+    "body": ["npx @nirholas/github-to-mcp $1 --dir ./$2-mcp"],
     "description": "Generate MCP server command"
   }
 }

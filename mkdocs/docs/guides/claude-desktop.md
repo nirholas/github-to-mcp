@@ -13,7 +13,7 @@ Connect your generated MCP server to Claude Desktop for powerful AI conversation
 First, generate an MCP server for your target repository:
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/owner/repo -o ~/mcp-servers/my-repo
+npx @nirholas/github-to-mcp https://github.com/owner/repo --dir ~/mcp-servers/my-repo
 ```
 
 ## Step 2: Find Your Config File
@@ -39,7 +39,7 @@ Claude Desktop's configuration file location varies by operating system:
     ```
 
 !!! tip "Create if Missing"
-    If the file doesn't exist, create it with an empty JSON object: `{}`
+If the file doesn't exist, create it with an empty JSON object: `{}`
 
 ## Step 3: Add Your MCP Server
 
@@ -105,20 +105,20 @@ Once connected, Claude can use your tools automatically:
 
 > **You:** What does this repository do?
 >
-> **Claude:** *Uses `get_readme` tool* Based on the README, this is a...
+> **Claude:** _Uses `get_readme` tool_ Based on the README, this is a...
 
 ### Example: Find Code
 
 > **You:** Show me how authentication is implemented
 >
-> **Claude:** *Uses `search_code` tool* I found authentication in these files...
-> *Uses `read_file` tool* Here's the implementation...
+> **Claude:** _Uses `search_code` tool_ I found authentication in these files...
+> _Uses `read_file` tool_ Here's the implementation...
 
 ### Example: Navigate Structure
 
 > **You:** What's in the src directory?
 >
-> **Claude:** *Uses `list_files` tool* The src directory contains...
+> **Claude:** _Uses `list_files` tool_ The src directory contains...
 
 ## Troubleshooting
 

@@ -14,41 +14,19 @@ Simply paste a GitHub URL, configure options, and download your generated MCP se
 
 ## CLI Installation
 
-### Using npx (Recommended)
+### From source
 
-Run directly without installing:
-
-```bash
-npx @nirholas/github-to-mcp https://github.com/owner/repo
-```
-
-### Global Installation
-
-Install globally for repeated use:
-
-=== "npm"
-
-    ```bash
-    npm install -g @nirholas/github-to-mcp
-    ```
-
-=== "pnpm"
-
-    ```bash
-    pnpm add -g @nirholas/github-to-mcp
-    ```
-
-=== "yarn"
-
-    ```bash
-    yarn global add @nirholas/github-to-mcp
-    ```
-
-Then use the `github-to-mcp` command:
+The published npm package does not yet ship the `github-to-mcp` binary, so build it from a clone:
 
 ```bash
-github-to-mcp https://github.com/stripe/stripe-node
+git clone https://github.com/nirholas/github-to-mcp.git
+cd github-to-mcp
+pnpm install
+pnpm --filter @github-to-mcp/openapi-parser --filter @nirholas/github-to-mcp build
+node packages/core/dist/cli.mjs https://github.com/stripe/stripe-node
 ```
+
+Requires Node.js 22.18 or newer and [pnpm](https://pnpm.io). Pages in this documentation write `github-to-mcp` for `node packages/core/dist/cli.mjs`.
 
 ---
 
@@ -100,10 +78,10 @@ You should see the version number printed:
 
 ## System Requirements
 
-| Requirement | Version |
-|-------------|---------|
-| Node.js | 18.0.0 or higher |
-| npm | 9.0.0 or higher |
+| Requirement      | Version               |
+| ---------------- | --------------------- |
+| Node.js          | 18.0.0 or higher      |
+| npm              | 9.0.0 or higher       |
 | Operating System | macOS, Linux, Windows |
 
 ---
@@ -132,11 +110,7 @@ For private repositories or to increase API rate limits (60/hr → 5000/hr), set
     set GITHUB_TOKEN=ghp_xxxxxxxxxxxxx
     ```
 
-!!! tip "Creating a GitHub Token"
-    1. Go to [GitHub Settings → Developer Settings → Personal Access Tokens](https://github.com/settings/tokens)
-    2. Click "Generate new token (classic)"
-    3. Select scopes: `repo` (for private repos) or `public_repo` (for public only)
-    4. Copy and save the token
+!!! tip "Creating a GitHub Token" 1. Go to [GitHub Settings → Developer Settings → Personal Access Tokens](https://github.com/settings/tokens) 2. Click "Generate new token (classic)" 3. Select scopes: `repo` (for private repos) or `public_repo` (for public only) 4. Copy and save the token
 
 ---
 

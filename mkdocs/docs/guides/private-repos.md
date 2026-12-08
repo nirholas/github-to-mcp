@@ -19,11 +19,11 @@ To access private repositories, you need a GitHub Personal Access Token (PAT).
 
 ### Token Scopes
 
-| Scope | Description | Use Case |
-|-------|-------------|----------|
-| `repo` | Full access to private repos | Read/write operations |
-| `public_repo` | Access to public repos only | Higher rate limits |
-| `read:packages` | Read packages | Package registries |
+| Scope           | Description                  | Use Case              |
+| --------------- | ---------------------------- | --------------------- |
+| `repo`          | Full access to private repos | Read/write operations |
+| `public_repo`   | Access to public repos only  | Higher rate limits    |
+| `read:packages` | Read packages                | Package registries    |
 
 ## Using Your Token
 
@@ -66,17 +66,16 @@ npx @nirholas/github-to-mcp https://github.com/your-org/private-repo \
 ```
 
 !!! warning "Security Warning"
-    Don't commit tokens to version control or share them in logs.
+Don't commit tokens to version control or share them in logs.
 
 ### Programmatic
 
 ```typescript
 import { generateFromGithub } from '@nirholas/github-to-mcp';
 
-const result = await generateFromGithub(
-  'https://github.com/your-org/private-repo',
-  { token: process.env.GITHUB_TOKEN }
-);
+const result = await generateFromGithub('https://github.com/your-org/private-repo', {
+  token: process.env.GITHUB_TOKEN,
+});
 ```
 
 ## Web UI Authentication
@@ -99,14 +98,14 @@ npx @nirholas/github-to-mcp https://github.your-company.com/org/repo \
 
 ## Rate Limits
 
-| Authentication | Rate Limit |
-|---------------|------------|
-| Anonymous | 60 requests/hour |
-| With Token | 5,000 requests/hour |
-| GitHub Enterprise | Varies by instance |
+| Authentication    | Rate Limit          |
+| ----------------- | ------------------- |
+| Anonymous         | 60 requests/hour    |
+| With Token        | 5,000 requests/hour |
+| GitHub Enterprise | Varies by instance  |
 
 !!! tip "Always Use a Token"
-    Even for public repos, using a token gives you 83x more API calls.
+Even for public repos, using a token gives you 83x more API calls.
 
 ## Organization Repositories
 
@@ -199,7 +198,7 @@ export GITHUB_TOKEN=ghp_xxxxxxxxxxxxx
 
 # 2. Generate MCP server
 npx @nirholas/github-to-mcp https://github.com/my-company/internal-api \
-  -o ~/mcp-servers/internal-api
+  --dir ~/mcp-servers/internal-api
 
 # 3. Install dependencies
 cd ~/mcp-servers/internal-api

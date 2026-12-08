@@ -23,19 +23,19 @@ theme:
   custom_dir: overrides
   favicon: assets/logo.svg
   logo: assets/logo.svg
-  
+
   palette:
     # Light mode
-    - media: "(prefers-color-scheme: light)"
+    - media: '(prefers-color-scheme: light)'
       scheme: default
       primary: black
       accent: grey
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
-    
+
     # Dark mode
-    - media: "(prefers-color-scheme: dark)"
+    - media: '(prefers-color-scheme: dark)'
       scheme: slate
       primary: black
       accent: grey
@@ -141,9 +141,9 @@ extra:
     - icon: fontawesome/brands/twitter
       link: https://twitter.com/nirholas
       name: Twitter
-  
+
   generator: false
-  
+
   analytics:
     provider: google
     property: !ENV GOOGLE_ANALYTICS_KEY
@@ -154,52 +154,52 @@ extra_css:
 # Page tree
 nav:
   - Home: index.md
-  
+
   - Getting Started:
-    - getting-started/index.md
-    - Installation: getting-started/installation.md
-    - Quick Start: getting-started/quickstart.md
-    - Configuration: getting-started/configuration.md
-  
+      - getting-started/index.md
+      - Installation: getting-started/installation.md
+      - Quick Start: getting-started/quickstart.md
+      - Configuration: getting-started/configuration.md
+
   - Guides:
-    - guides/index.md
-    - Claude Desktop: guides/claude-desktop.md
-    - Cursor Integration: guides/cursor.md
-    - VS Code: guides/vscode.md
-    - Private Repos: guides/private-repos.md
-    - Custom Tools: guides/custom-tools.md
-    - Batch Conversion: guides/batch.md
-  
+      - guides/index.md
+      - Claude Desktop: guides/claude-desktop.md
+      - Cursor Integration: guides/cursor.md
+      - VS Code: guides/vscode.md
+      - Private Repos: guides/private-repos.md
+      - Custom Tools: guides/custom-tools.md
+      - Batch Conversion: guides/batch.md
+
   - CLI:
-    - cli/index.md
-    - generate: cli/generate.md
-    - inspect: cli/inspect.md
-    - serve: cli/serve.md
-  
+      - cli/index.md
+      - convert: cli/generate.md
+      - validate: cli/validate.md
+      - install: cli/install.md
+
   - API:
-    - api/index.md
-    - Core: api/core.md
-    - OpenAPI Parser: api/openapi-parser.md
-    - MCP Server: api/mcp-server.md
-  
+      - api/index.md
+      - Core: api/core.md
+      - OpenAPI Parser: api/openapi-parser.md
+      - MCP Server: api/mcp-server.md
+
   - Concepts:
-    - concepts/index.md
-    - How It Works: concepts/how-it-works.md
-    - Tool Types: concepts/tool-types.md
-    - Repository Classification: concepts/classification.md
-    - MCP Protocol: concepts/mcp-protocol.md
-  
+      - concepts/index.md
+      - How It Works: concepts/how-it-works.md
+      - Tool Types: concepts/tool-types.md
+      - Repository Classification: concepts/classification.md
+      - MCP Protocol: concepts/mcp-protocol.md
+
   - Reference:
-    - reference/index.md
-    - Generated Tools: reference/tools.md
-    - Configuration Options: reference/config.md
-    - Environment Variables: reference/env.md
-  
+      - reference/index.md
+      - Generated Tools: reference/tools.md
+      - Configuration Options: reference/config.md
+      - Environment Variables: reference/env.md
+
   - Contributing:
-    - contributing/index.md
-    - Development Setup: contributing/development.md
-    - Architecture: contributing/architecture.md
-    - Testing: contributing/testing.md
-    - Docs Deployment: contributing/docs-deployment.md
-  
+      - contributing/index.md
+      - Development Setup: contributing/development.md
+      - Architecture: contributing/architecture.md
+      - Testing: contributing/testing.md
+      - Docs Deployment: contributing/docs-deployment.md
+
   - Changelog: changelog.md

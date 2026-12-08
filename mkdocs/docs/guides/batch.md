@@ -28,7 +28,7 @@ Then process:
 
 ```bash
 while read url; do
-  npx @nirholas/github-to-mcp "$url" -o "./mcp-servers/$(basename $url)"
+  npx @nirholas/github-to-mcp "$url" --dir "./mcp-servers/$(basename $url)"
 done < repos.txt
 ```
 
@@ -39,14 +39,14 @@ For faster conversion, use parallel processing:
 ```bash
 # Using GNU parallel
 cat repos.txt | parallel -j4 \
-  'npx @nirholas/github-to-mcp {} -o ./mcp-servers/$(basename {})'
+  'npx @nirholas/github-to-mcp {} --dir ./mcp-servers/$(basename {})'
 ```
 
 ### With xargs
 
 ```bash
 cat repos.txt | xargs -I {} -P 4 \
-  npx @nirholas/github-to-mcp {} -o ./mcp-servers/$(basename {})
+  npx @nirholas/github-to-mcp {} --dir ./mcp-servers/$(basename {})
 ```
 
 ## Programmatic Batch
@@ -66,10 +66,10 @@ async function batchGenerate() {
   for (const repo of repos) {
     const name = repo.split('/').pop();
     console.log(`Generating: ${name}`);
-    
+
     const result = await generateFromGithub(repo);
     await result.save(`./mcp-servers/${name}`);
-    
+
     console.log(`✓ Generated ${result.tools.length} tools for ${name}`);
   }
 }
@@ -101,7 +101,7 @@ async function parallelBatch() {
       }
     })
   );
-  
+
   console.log('Results:', results);
 }
 
@@ -118,7 +118,7 @@ const repos = [/* ... */];
 const limit = pLimit(3); // Max 3 concurrent
 
 async function controlledBatch() {
-  const tasks = repos.map(repo =>
+  const tasks = repos.map((repo) =>
     limit(async () => {
       const name = repo.split('/').pop();
       const result = await generateFromGithub(repo);
@@ -126,7 +126,7 @@ async function controlledBatch() {
       return { name, tools: result.tools.length };
     })
   );
-  
+
   const results = await Promise.all(tasks);
   console.log('Completed:', results);
 }
@@ -161,15 +161,15 @@ Customize options per repository:
 const repoConfigs = [
   {
     url: 'https://github.com/stripe/stripe-node',
-    options: { extractFromOpenAPI: true }
+    options: { extractFromOpenAPI: true },
   },
   {
     url: 'https://github.com/facebook/react',
-    options: { maxDepth: 2 }  // Large repo, limit depth
+    options: { maxDepth: 2 }, // Large repo, limit depth
   },
   {
     url: 'https://github.com/my-org/private-repo',
-    options: { token: process.env.PRIVATE_TOKEN }
+    options: { token: process.env.PRIVATE_TOKEN },
   },
 ];
 
@@ -217,13 +217,13 @@ import { join } from 'path';
 async function organizedBatch(repos: string[], baseDir: string) {
   for (const repo of repos) {
     const [, owner, name] = repo.match(/github\.com\/([^/]+)\/([^/]+)/) || [];
-    
+
     const outputDir = join(baseDir, owner, name);
     await mkdir(outputDir, { recursive: true });
-    
+
     const result = await generateFromGithub(repo);
     await result.save(outputDir);
-    
+
     console.log(`✓ ${owner}/${name} → ${outputDir}`);
   }
 }
@@ -236,11 +236,11 @@ async function organizedBatch(repos: string[], baseDir: string) {
 ```typescript
 async function batchWithRetry(repos: string[], maxRetries = 3) {
   const results = { success: [], failed: [] };
-  
+
   for (const repo of repos) {
     let attempt = 0;
     let success = false;
-    
+
     while (attempt < maxRetries && !success) {
       try {
         const result = await generateFromGithub(repo);
@@ -250,16 +250,16 @@ async function batchWithRetry(repos: string[], maxRetries = 3) {
       } catch (error) {
         attempt++;
         console.log(`Retry ${attempt}/${maxRetries} for ${repo}`);
-        
+
         if (attempt === maxRetries) {
           results.failed.push({ repo, error: error.message });
         } else {
-          await new Promise(r => setTimeout(r, 1000 * attempt)); // Backoff
+          await new Promise((r) => setTimeout(r, 1000 * attempt)); // Backoff
         }
       }
     }
   }
-  
+
   return results;
 }
 ```
@@ -271,37 +271,34 @@ async function batchWithReport(repos: string[]) {
   const report = {
     timestamp: new Date().toISOString(),
     total: repos.length,
-    results: []
+    results: [],
   };
-  
+
   for (const repo of repos) {
     const start = Date.now();
     try {
       const result = await generateFromGithub(repo);
       await result.save(`./mcp-servers/${repo.split('/').pop()}`);
-      
+
       report.results.push({
         repo,
         status: 'success',
         tools: result.tools.length,
-        duration: Date.now() - start
+        duration: Date.now() - start,
       });
     } catch (error) {
       report.results.push({
         repo,
         status: 'failed',
         error: error.message,
-        duration: Date.now() - start
+        duration: Date.now() - start,
       });
     }
   }
-  
+
   // Save report
-  await writeFile(
-    './batch-report.json',
-    JSON.stringify(report, null, 2)
-  );
-  
+  await writeFile('./batch-report.json', JSON.stringify(report, null, 2));
+
   return report;
 }
 ```
@@ -315,7 +312,7 @@ name: Generate MCP Servers
 
 on:
   schedule:
-    - cron: '0 0 * * 0'  # Weekly on Sunday
+    - cron: '0 0 * * 0' # Weekly on Sunday
   workflow_dispatch:
 
 jobs:
@@ -323,21 +320,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      
+
       - name: Generate MCP Servers
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           npm install -g @nirholas/github-to-mcp
-          
+
           while read url; do
-            github-to-mcp "$url" -o "./mcp-servers/$(basename $url)"
+            github-to-mcp "$url" --dir "./mcp-servers/$(basename $url)"
           done < repos.txt
-      
+
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -356,7 +353,7 @@ cd ~/mcp-servers
 # Update each server
 for repo in stripe/stripe-node openai/openai-node; do
   name=$(basename $repo)
-  npx @nirholas/github-to-mcp "https://github.com/$repo" -o "./$name" --force
+  npx @nirholas/github-to-mcp "https://github.com/$repo" --dir "./$name"
   echo "Updated $name"
 done
 

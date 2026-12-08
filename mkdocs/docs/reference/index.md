@@ -27,6 +27,7 @@ GitHub to MCP is a tool that converts any GitHub repository into a Model Context
 - Continue
 - Windsurf
 - Any tool implementing the MCP specification
+
 </details>
 
 <details>
@@ -46,7 +47,7 @@ Yes! Set the `GITHUB_TOKEN` environment variable with a token that has access to
 <details>
 <summary><strong>What languages can the generated server be?</strong></summary>
 
-TypeScript (default) or Python. Use the `-l python` flag for Python output.
+TypeScript (default) or Python. Use `-o python` for Python output.
 </details>
 
 <details>
@@ -71,6 +72,7 @@ Set a GitHub token for 5000 requests/hour instead of 60:
 ```bash
 export GITHUB_TOKEN=ghp_xxxxx
 ```
+
 </details>
 
 <details>
@@ -79,6 +81,7 @@ export GITHUB_TOKEN=ghp_xxxxx
 1. Make sure you ran `npm install` in the output directory
 2. Check Node.js version (18+ required)
 3. Verify the path to `server.mjs` is correct
+
 </details>
 
 <details>
@@ -88,12 +91,14 @@ export GITHUB_TOKEN=ghp_xxxxx
 2. Use absolute paths, not relative
 3. Restart Claude Desktop completely
 4. Enable MCP logs in Claude settings
+
 </details>
 
 <details>
 <summary><strong>No tools were extracted</strong></summary>
 
 The repo may not have detectable patterns. Check:
+
 - Is there an OpenAPI spec?
 - Is there a GraphQL schema?
 - For MCP servers, are tools registered correctly?

@@ -1,223 +1,67 @@
 # Configuration Options
 
-Complete reference for all configuration options.
+Complete reference for the options that exist in the code. The CLI is `packages/core/src/cli.ts`; the library options are `GithubToMcpOptions` in `packages/core/src/types.ts`.
 
 ## CLI Options
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `-o, --output` | `string` | `./output` | Output directory |
-| `-l, --language` | `'typescript' \| 'python'` | `'typescript'` | Output language |
-| `-t, --token` | `string` | `$GITHUB_TOKEN` | GitHub token |
-| `--include-tools` | `string` | All | Comma-separated tools to include |
-| `--exclude-tools` | `string` | None | Comma-separated tools to exclude |
-| `--no-universal` | `boolean` | `false` | Skip universal tools |
-| `--force` | `boolean` | `false` | Overwrite existing output |
-| `--dry-run` | `boolean` | `false` | Preview without writing |
-| `--verbose` | `boolean` | `false` | Verbose output |
-| `--quiet` | `boolean` | `false` | Suppress non-error output |
+| Option              | Type                                 | Default               | Description                                    |
+| ------------------- | ------------------------------------ | --------------------- | ---------------------------------------------- |
+| `-o, --output`      | `'typescript' \| 'json' \| 'python'` | `typescript`          | Output format                                  |
+| `-d, --dir`         | `string`                             | `./mcp-tools`         | Parent output directory (`<dir>/<repo-name>/`) |
+| `-f, --file`        | `string`                             |                       | File containing GitHub URLs                    |
+| `--sources`         | `string`                             | `readme,openapi,code` | Comma-separated extraction sources             |
+| `--token`           | `string`                             | `$GITHUB_TOKEN`       | GitHub token                                   |
+| `--no-cache`        | `boolean`                            | `false`               | Skip the cache                                 |
+| `--follow-docs`     | `boolean`                            | `false`               | Follow documentation links                     |
+| `--depth`           | `number`                             | `2`                   | Documentation scraping depth                   |
+| `--config`          | `string`                             |                       | JSON config file; flags override it            |
+| `-i, --interactive` | `boolean`                            | `false`               | Interactive prompts                            |
+| `-w, --watch`       | `boolean`                            | `false`               | Watch a local directory                        |
+| `-v, --verbose`     | `boolean`                            | `false`               | Debug logging                                  |
+| `-q, --quiet`       | `boolean`                            | `false`               | Minimal output                                 |
 
-## Programmatic Options
-
-### GeneratorOptions
-
-```typescript
-interface GeneratorOptions {
-  // Authentication
-  token?: string;
-  
-  // Output
-  language?: 'typescript' | 'python';
-  
-  // Tool filtering
-  includeTools?: string[];
-  excludeTools?: string[];
-  includeUniversalTools?: boolean;
-  
-  // Extraction sources
-  extractFromOpenAPI?: boolean;
-  extractFromGraphQL?: boolean;
-  extractFromCode?: boolean;
-  extractFromReadme?: boolean;
-  
-  // Performance
-  maxDepth?: number;
-  maxFileSize?: number;
-  maxFiles?: number;
-  timeout?: number;
-  
-  // Advanced
-  forceType?: RepositoryType;
-  baseUrl?: string;
-  userAgent?: string;
-}
-```
-
-### Option Details
-
-#### token
-
-GitHub personal access token for authentication.
-
-- Increases rate limit from 60 to 5000 requests/hour
-- Required for private repositories
-- Can be set via `GITHUB_TOKEN` environment variable
-
-#### language
-
-Output language for the generated server.
-
-| Value | Description |
-|-------|-------------|
-| `'typescript'` | Generate TypeScript server (default) |
-| `'python'` | Generate Python server |
-
-#### includeTools
-
-Array of tool names to include. If specified, only these tools are generated.
+## Library Options
 
 ```typescript
-{
-  includeTools: ['read_file', 'search_code', 'create_customer']
-}
-```
+import { generateFromGithub, type GithubToMcpOptions } from '@nirholas/github-to-mcp';
 
-#### excludeTools
-
-Array of tool names to exclude from generation.
-
-```typescript
-{
-  excludeTools: ['get_readme']  // Skip README tool
-}
-```
-
-#### includeUniversalTools
-
-Whether to include universal tools (`read_file`, `list_files`, etc.).
-
-| Value | Description |
-|-------|-------------|
-| `true` | Include universal tools (default) |
-| `false` | Only include extracted tools |
-
-#### extractFromOpenAPI
-
-Enable extraction from OpenAPI/Swagger specifications.
-
-| Value | Description |
-|-------|-------------|
-| `true` | Parse OpenAPI specs (default) |
-| `false` | Skip OpenAPI extraction |
-
-#### extractFromGraphQL
-
-Enable extraction from GraphQL schemas.
-
-| Value | Description |
-|-------|-------------|
-| `true` | Parse GraphQL schemas (default) |
-| `false` | Skip GraphQL extraction |
-
-#### extractFromCode
-
-Enable extraction from source code analysis.
-
-| Value | Description |
-|-------|-------------|
-| `true` | Analyze source code (default) |
-| `false` | Skip code analysis |
-
-#### extractFromReadme
-
-Enable extraction from README documentation.
-
-| Value | Description |
-|-------|-------------|
-| `true` | Parse README (default) |
-| `false` | Skip README parsing |
-
-#### maxDepth
-
-Maximum directory depth to scan.
-
-| Value | Description |
-|-------|-------------|
-| `3` | Default depth |
-| `1` | Only root directory |
-| `10` | Deep scanning (slower) |
-
-#### maxFileSize
-
-Maximum file size to read (in bytes).
-
-| Value | Description |
-|-------|-------------|
-| `100000` | 100KB (default) |
-| `50000` | 50KB (for faster processing) |
-| `500000` | 500KB (for larger files) |
-
-#### maxFiles
-
-Maximum number of files to process.
-
-| Value | Description |
-|-------|-------------|
-| `1000` | Default limit |
-| `100` | Faster processing |
-| `5000` | Large repos |
-
-#### timeout
-
-Request timeout in milliseconds.
-
-| Value | Description |
-|-------|-------------|
-| `30000` | 30 seconds (default) |
-| `60000` | 60 seconds (for slow connections) |
-
-#### forceType
-
-Override automatic repository classification.
-
-```typescript
-{
-  forceType: 'api-sdk'  // Force API SDK classification
-}
-```
-
-Values: `'mcp-server'`, `'api-sdk'`, `'cli-tool'`, `'library'`, `'documentation'`, `'data'`
-
----
-
-## Configuration File
-
-You can create a configuration file for repeated use:
-
-### github-to-mcp.config.js
-
-```javascript
-module.exports = {
-  token: process.env.GITHUB_TOKEN,
-  language: 'typescript',
-  includeUniversalTools: true,
-  extractFromOpenAPI: true,
-  extractFromGraphQL: true,
-  maxDepth: 3,
-  maxFileSize: 100000,
+const options: GithubToMcpOptions = {
+  githubToken: process.env.GITHUB_TOKEN,
+  sources: ['readme', 'openapi', 'code'],
+  outputLanguage: 'typescript',
 };
+
+const result = await generateFromGithub('https://github.com/owner/repo', options);
 ```
 
-### Usage
+| Property                           | Type                               | Default                         | Description                                                                                                            |
+| ---------------------------------- | ---------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `githubToken`                      | `string`                           | `$GITHUB_TOKEN`                 | GitHub personal access token. Raises the rate limit from 60 to 5000 requests per hour and unlocks private repositories |
+| `sources`                          | `SourceType[]`                     | `['readme', 'openapi', 'code']` | `readme`, `openapi`, `graphql`, `grpc`, `code`, `mcp-introspect`, `tests`, `docs`, `examples`                          |
+| `outputLanguage`                   | `'typescript' \| 'python' \| 'go'` | `'typescript'`                  | Language `result.generate()` produces                                                                                  |
+| `outputFormat`                     | `'typescript' \| 'javascript'`     |                                 | Output format                                                                                                          |
+| `followDocs`, `depth`              | `boolean`, `number`                |                                 | Follow documentation links, and how deep                                                                               |
+| `includeExamples`, `generateTests` | `boolean`                          |                                 | Extra extraction and output options                                                                                    |
+| `naming`                           | `{ prefix?, suffix?, style? }`     |                                 | Tool naming; style is `camelCase`, `snake_case`, `kebab-case` or `PascalCase`                                          |
+| `cache`, `cacheDir`, `cacheTTL`    |                                    |                                 | Cache switch, directory and TTLs in seconds (`metadata`, `files`)                                                      |
+| `rateLimit`                        | `{ maxRequests, perSeconds }`      |                                 | Client-side request throttle                                                                                           |
+| `outputDir`, `verbose`             |                                    |                                 | Output directory and logging                                                                                           |
 
-```bash
-github-to-mcp <url> --config ./github-to-mcp.config.js
-```
+## Environment Variables
 
----
+| Variable                                             | Description                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`                                       | GitHub token for the CLI, the library and the generated servers. Without it GitHub allows 60 API requests per hour. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional Redis cache for the web app                                                                                |
 
-## See Also
+## Rate limits
 
-- [Environment Variables](env.md) - Environment configuration
-- [CLI Reference](../cli/index.md) - Command-line usage
-- [API Reference](../api/core.md) - Programmatic API
+When GitHub rejects a request for rate limiting, the client throws an error that says so, includes the reset time and names `GITHUB_TOKEN` as the fix. A missing file or directory (HTTP 404) is not an error: the client treats it as absent. Any other failure (server error, network error) is raised, not hidden.
+
+## Output
+
+| Format       | What is written to `<dir>/<repo-name>/`                                    |
+| ------------ | -------------------------------------------------------------------------- |
+| `typescript` | `index.ts`, `package.json` (with `npm start`, Node >= 22.18), `README.md`  |
+| `python`     | `server.py`                                                                |
+| `json`       | `tools.json` (names, descriptions, input schemas, classification, sources) |

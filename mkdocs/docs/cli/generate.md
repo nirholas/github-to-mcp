@@ -1,148 +1,76 @@
-# generate
+# Convert a repository
 
-Generate an MCP server from a GitHub repository.
+Generate an MCP server from a GitHub repository. This is the default command: pass one or more URLs.
 
 ## Usage
 
 ```bash
-github-to-mcp generate <url> [options]
-# or shorthand
-github-to-mcp <url> [options]
+github-to-mcp [options] <urls...>
 ```
-
-## Arguments
-
-| Argument | Description | Required |
-|----------|-------------|----------|
-| `url` | GitHub repository URL | Yes |
 
 ## Options
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `-o, --output <dir>` | Output directory | `./output` |
-| `-l, --language <lang>` | Output language (`typescript` \| `python`) | `typescript` |
-| `-t, --token <token>` | GitHub personal access token | `$GITHUB_TOKEN` |
-| `--include-tools <tools>` | Comma-separated tools to include | All |
-| `--exclude-tools <tools>` | Comma-separated tools to exclude | None |
-| `--no-universal` | Skip universal tools | `false` |
-| `--force` | Overwrite existing output | `false` |
-| `--dry-run` | Preview without writing files | `false` |
+| Option                          | Description                                                                                                                     | Default               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `-o, --output <format>`         | Output format: `typescript`, `json` or `python`                                                                                 | `typescript`          |
+| `-d, --dir <path>`              | Parent output directory. Each server is written to `<dir>/<repo-name>/`                                                         | `./mcp-tools`         |
+| `-f, --file <path>`             | File containing a list of GitHub URLs                                                                                           |                       |
+| `--sources <types>`             | Comma-separated sources to extract from                                                                                         | `readme,openapi,code` |
+| `--token <token>`               | GitHub token (falls back to `$GITHUB_TOKEN`)                                                                                    |                       |
+| `--no-cache`                    | Skip the cache                                                                                                                  |                       |
+| `-i, --interactive`             | Interactive mode                                                                                                                |                       |
+| `-w, --watch`                   | Watch mode for a local directory                                                                                                |                       |
+| `--follow-docs`                 | Follow documentation links                                                                                                      | `false`               |
+| `--depth <number>`              | Documentation scraping depth                                                                                                    | `2`                   |
+| `--config <file>`               | JSON file whose keys are option names (for example `{"sources": "readme,openapi", "dir": "./servers"}`); command-line flags win |                       |
+| `-v, --verbose` / `-q, --quiet` | Debug logging / minimal output                                                                                                  |                       |
+
+Run `github-to-mcp --help` for the authoritative list.
 
 ## Examples
 
-### Basic Generation
+### Basic generation
 
 ```bash
-github-to-mcp https://github.com/stripe/stripe-node
+github-to-mcp https://github.com/octocat/Hello-World
 ```
 
-### Specify Output Directory
+### Specify the output directory
 
 ```bash
-github-to-mcp https://github.com/stripe/stripe-node -o ./stripe-mcp
+github-to-mcp https://github.com/octocat/Hello-World --dir ./hello-mcp
 ```
 
-### Generate Python Server
+### Python output
 
 ```bash
-github-to-mcp https://github.com/openai/openai-python -l python -o ./openai-mcp
+github-to-mcp https://github.com/octocat/Hello-World -o python
 ```
 
-### Private Repository
+### Only some extraction sources
 
 ```bash
-github-to-mcp https://github.com/my-org/private-repo -t ghp_xxxxx
+github-to-mcp https://github.com/owner/repo --sources openapi,readme
 ```
 
-Or using environment variable:
+### Many repositories
 
 ```bash
-export GITHUB_TOKEN=ghp_xxxxx
-github-to-mcp https://github.com/my-org/private-repo
+github-to-mcp --file repos.txt --dir ./servers
 ```
 
-### Filter Tools
+## Running the generated server
 
-Only include specific tools:
+Each repository gets its own directory, `<dir>/<repo-name>/`, holding a standalone package (`index.ts`, `package.json`, `README.md`). `-o python` writes a single `server.py`; `-o json` writes `tools.json`.
 
 ```bash
-github-to-mcp https://github.com/stripe/stripe-node \
-  --include-tools read_file,search_code,create_customer
+cd mcp-tools/Hello-World
+npm install
+npm start
 ```
 
-Exclude specific tools:
+It needs Node.js 22.18 or newer, and reads `GITHUB_TOKEN` for its GitHub API calls.
 
-```bash
-github-to-mcp https://github.com/stripe/stripe-node \
-  --exclude-tools get_readme
-```
+## Rate limits
 
-### Dry Run
-
-Preview what would be generated:
-
-```bash
-github-to-mcp https://github.com/stripe/stripe-node --dry-run
-```
-
-Output:
-
-```
-Dry run - would generate:
-  Output: ./output
-  Language: typescript
-  Tools: 12
-    - get_readme
-    - list_files
-    - read_file
-    - search_code
-    - create_customer
-    - list_customers
-    ...
-```
-
-## Output Structure
-
-### TypeScript Output
-
-```
-output/
-├── package.json
-├── tsconfig.json
-├── server.ts
-├── server.mjs          # Compiled
-└── tools/
-    ├── index.ts
-    ├── read_file.ts
-    ├── list_files.ts
-    └── ...
-```
-
-### Python Output
-
-```
-output/
-├── pyproject.toml
-├── requirements.txt
-├── server.py
-└── tools/
-    ├── __init__.py
-    ├── read_file.py
-    └── ...
-```
-
-## Exit Codes
-
-| Code | Description |
-|------|-------------|
-| `0` | Success |
-| `1` | General error |
-| `2` | Invalid arguments |
-| `3` | GitHub API error |
-| `4` | File system error |
-
-## See Also
-
-- [`inspect`](inspect.md) - Preview tools without generating
-- [`serve`](serve.md) - Run a generated server
+Without a token GitHub allows 60 API requests per hour. When the limit is hit the CLI stops with `GitHub API rate limit exceeded`, the time the limit resets, and the fix: set `GITHUB_TOKEN`.
