@@ -205,3 +205,23 @@ describe('reporting what was left out', () => {
     }
   });
 });
+
+describe('what the CLI prints about skipped tools', () => {
+  it('says how many tools were found and skipped, then names each one with its reason', async () => {
+    const { describeGenerated, skippedLines } = await import('../callable');
+    const { tools: kept, skipped } = selectTools(tools, found => found);
+    expect(describeGenerated('acme', kept.length, skipped.length)).toBe(
+      'Generated 6 tools from acme (11 tools found, 5 skipped: no callable implementation)',
+    );
+    const lines = skippedLines(skipped);
+    expect(lines[0]).toBe('Skipped 5 (no callable implementation):');
+    expect(lines).toHaveLength(6);
+    expect(lines.join('\n')).toMatch(/get_user \[code\]: .*source defines get_user/);
+  });
+
+  it('prints nothing extra when every tool was registered', async () => {
+    const { describeGenerated, skippedLines } = await import('../callable');
+    expect(describeGenerated('acme', 4, 0)).toBe('Generated 4 tools from acme');
+    expect(skippedLines([])).toEqual([]);
+  });
+});

@@ -76,6 +76,21 @@ export function summarizeSkipped(found: number, skipped: number): string {
     : `${found} tool${found === 1 ? '' : 's'} found, ${skipped} skipped: ${SKIP_REASON}`;
 }
 
+/** "Generated 6 tools from acme", with how many tools were found and left out when any were */
+export function describeGenerated(name: string, registered: number, skipped: number): string {
+  const base = `Generated ${registered} tools from ${name}`;
+  return skipped === 0 ? base : `${base} (${summarizeSkipped(registered + skipped, skipped)})`;
+}
+
+/** The lines that name each skipped tool and why, for the end of a CLI run; empty when nothing was skipped */
+export function skippedLines(skipped: SkippedTool[]): string[] {
+  if (skipped.length === 0) return [];
+  return [
+    `Skipped ${skipped.length} (${skipped[0].reason}):`,
+    ...skipped.map(entry => `  ${entry.name} [${entry.source}]: ${entry.detail}`),
+  ];
+}
+
 /**
  * Report each skipped tool once, and not at all when the server registers a tool of that name
  * from another source (a README bullet for `get_pet` is covered by the OpenAPI `get_pet`).

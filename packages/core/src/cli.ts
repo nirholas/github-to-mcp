@@ -11,6 +11,7 @@
 import { Command } from 'commander';
 import { addServerToConfig, getClientConfigPath, type ClientPlatform } from './client-config';
 import { generateFromGithub, generateFromGithubBatch, GenerationResult, ExtractedTool } from './index';
+import { describeGenerated, skippedLines } from './callable';
 import ora from 'ora';
 import chalk from 'chalk';
 import * as fs from 'fs/promises';
@@ -57,6 +58,14 @@ function errorLog(message: string): void {
   console.error(chalk.red(message));
 }
 
+/** Name each tool that was found but not registered, and why */
+function reportSkipped(result: GenerationResult): void {
+  const lines = skippedLines(result.skipped);
+  if (lines.length === 0) return;
+  log('');
+  for (const line of lines) log(chalk.yellow(line));
+}
+
 /**
  * Display a summary box for conversion results
  */
@@ -80,7 +89,9 @@ async function displayResultBox(result: GenerationResult): Promise<void> {
   table.push(
     [{ colSpan: 2, content: chalk.bold.cyan('  GitHub to MCP Converter  '), hAlign: 'center' }],
     [chalk.gray('Repository'), chalk.white(result.name)],
-    [chalk.gray('Tools Found'), chalk.green(result.tools.length.toString())],
+    [chalk.gray('Tools Found'), chalk.green((result.tools.length + result.skipped.length).toString())],
+    [chalk.gray('Tools Registered'), chalk.green(result.tools.length.toString())],
+    ...(result.skipped.length > 0 ? [[chalk.gray('Skipped'), chalk.yellow(`${result.skipped.length} (${result.skipped[0].reason})`)]] : []),
     [chalk.gray('Confidence'), chalk.yellow(`${confidence}%`)],
     [chalk.gray('Type'), chalk.blue(result.classification?.type || 'unknown')]
   );
@@ -172,6 +183,7 @@ async function runInteractive(): Promise<void> {
     spinner.succeed(chalk.green('Conversion complete!'));
 
     await displayResultBox(result);
+    reportSkipped(result);
 
     // Save based on output format
     const outputDir = `${response.outputDir}/${result.name}`;
@@ -185,6 +197,7 @@ async function runInteractive(): Promise<void> {
           description: t.description,
           inputSchema: t.inputSchema
         })),
+        skipped: result.skipped,
         classification: result.classification
       };
       await fs.writeFile(
@@ -472,7 +485,8 @@ async function runInstall(url: string, options: Record<string, unknown>): Promis
       outputLanguage: 'typescript'
     });
 
-    spinner.succeed(chalk.green(`Generated ${result.tools.length} tools from ${result.name}`));
+    spinner.succeed(chalk.green(describeGenerated(result.name, result.tools.length, result.skipped.length)));
+    reportSkipped(result);
 
     // Expand home directory
     const homeDir = process.env.HOME || process.env.USERPROFILE || '~';
@@ -683,7 +697,8 @@ program
         // Single repo
         const result = await generateFromGithub(repoUrls[0], generateOptions);
         
-        spinner.succeed(chalk.green(`Generated ${result.tools.length} tools from ${result.name}`));
+        spinner.succeed(chalk.green(describeGenerated(result.name, result.tools.length, result.skipped.length)));
+        reportSkipped(result);
 
         if (!isQuiet) {
           await displayResultBox(result);
@@ -707,6 +722,7 @@ program
               description: t.description,
               inputSchema: t.inputSchema
             })),
+            skipped: result.skipped,
             classification: result.classification,
             sources: result.sources
           };
@@ -735,6 +751,7 @@ program
           for (const result of results) {
             const typeLabel = result.classification ? ` [${result.classification.type}]` : '';
             log(chalk.blue(`  ${result.name}${typeLabel}: ${result.tools.length} tools`));
+            reportSkipped(result);
             
             const outputDir = `${options.dir}/${result.name}`;
             await result.save(outputDir);
