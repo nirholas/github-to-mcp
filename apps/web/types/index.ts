@@ -129,39 +129,6 @@ export interface ApiError {
 
 export type ConversionStatus = 'idle' | 'loading' | 'success' | 'error';
 
-// ===== Streaming Types =====
-export interface StreamingEvent {
-  type: 'progress' | 'tool' | 'complete' | 'error';
-  data: StreamingProgressData | StreamingToolData | StreamingCompleteData | StreamingErrorData;
-  timestamp: string;
-}
-
-export interface StreamingProgressData {
-  step: string;
-  description: string;
-  progress: number; // 0-100
-  details?: string;
-}
-
-export interface StreamingToolData {
-  tool: Tool;
-  index: number;
-  total: number;
-}
-
-export interface StreamingCompleteData {
-  result: ConversionResult;
-  totalTime: number;
-}
-
-export interface StreamingErrorData {
-  error: string;
-  code: string;
-  details?: string;
-}
-
-export type StreamingStatus = 'idle' | 'connecting' | 'streaming' | 'complete' | 'error';
-
 // ===== Docker Types =====
 export interface DockerConfig {
   dockerfile: string;

@@ -132,22 +132,11 @@ export function useBatchConversion(
       // Update to converting status
       setItems(prev =>
         prev.map(i =>
-          i.id === item.id ? { ...i, status: 'converting', progress: 10 } : i
+          i.id === item.id ? { ...i, status: 'converting', progress: undefined } : i
         )
       );
 
       try {
-        // Simulate progress
-        const progressInterval = setInterval(() => {
-          setItems(prev =>
-            prev.map(i =>
-              i.id === item.id && i.status === 'converting'
-                ? { ...i, progress: Math.min((i.progress || 10) + Math.random() * 20, 90) }
-                : i
-            )
-          );
-        }, 500);
-
         // API call
         const response = await fetch('/api/convert', {
           method: 'POST',
@@ -155,8 +144,6 @@ export function useBatchConversion(
           body: JSON.stringify({ url: item.url }),
           signal,
         });
-
-        clearInterval(progressInterval);
 
         if (!response.ok) {
           const errorData = (await response.json()) as ApiError;

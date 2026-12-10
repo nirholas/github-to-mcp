@@ -177,19 +177,10 @@ export default function BatchConvert({
   const convertItem = useCallback(async (item: BatchConversionItem, signal: AbortSignal) => {
     // Update to converting status
     setItems(prev => prev.map(i => 
-      i.id === item.id ? { ...i, status: 'converting', progress: 10 } : i
+      i.id === item.id ? { ...i, status: 'converting', progress: undefined } : i
     ));
 
     try {
-      // Simulate progress updates (in real app, would use SSE)
-      const progressInterval = setInterval(() => {
-        setItems(prev => prev.map(i => 
-          i.id === item.id && i.status === 'converting'
-            ? { ...i, progress: Math.min((i.progress || 10) + Math.random() * 20, 90) }
-            : i
-        ));
-      }, 500);
-
       // Make API call
       const response = await fetch('/api/convert', {
         method: 'POST',
@@ -197,8 +188,6 @@ export default function BatchConvert({
         body: JSON.stringify({ url: item.url }),
         signal,
       });
-
-      clearInterval(progressInterval);
 
       if (!response.ok) {
         const errorData = await response.json() as ApiError;
@@ -572,12 +561,13 @@ export default function BatchConvert({
                               </span>
                             )}
                           </div>
-                          {item.status === 'converting' && typeof item.progress === 'number' && (
-                            <div className="mt-1 h-1 bg-neutral-800 rounded-full overflow-hidden">
-                              <div 
-                                className="h-full bg-blue-500 rounded-full transition-all"
-                                style={{ width: `${item.progress}%` }}
-                              />
+                          {item.status === 'converting' && (
+                            <div
+                              className="mt-1 h-1 bg-neutral-800 rounded-full overflow-hidden"
+                              role="progressbar"
+                              aria-label={`Converting ${item.url}`}
+                            >
+                              <div className="h-full w-1/3 bg-blue-500 rounded-full animate-pulse" />
                             </div>
                           )}
                           {item.error && (

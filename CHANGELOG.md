@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 #### Web Application Enhancements
+
 - **Interactive Playground**: Test MCP tools in real-time with dynamic form generation
   - Resizable split-panel interface with drag-to-resize functionality
   - Tool search and filtering with category chips
@@ -49,22 +50,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Smooth transitions and hover effects
 
 #### Developer Experience
+
 - Comprehensive component documentation
 - TypeScript interfaces for all props
 - Custom hooks for state management
 - Memoization for performance optimization
 
 ### Added (Continued)
+
 - `--output go` and `outputLanguage: 'go'` write a Go MCP server (`main.go`, `go.mod`, `README.md`). `save()` now follows the output language: Python writes `server.py`, `requirements.txt` and `README.md`, where the CLI used to write only `server.py` and the library wrote TypeScript files whatever the language
 - Additional extraction patterns for Rust MCP servers
 - Support for extracting tools from TypeDoc comments
 
 ### Changed
+
 - Improved error messages for rate limiting
 - Refactored ConversionResult to use new ToolList and ClaudeConfigExport components
 - Enhanced GithubUrlInput with optional branch selector integration
 
 ### Fixed
+
 - The README now says why the Go, Java and Rust extractors are not part of the repository scan (their tools have no handler code). A test pins which languages the scan reads
 - Tools extracted from an OpenAPI document had no handler, so calling one in a generated server failed with a ReferenceError. Each now makes the HTTP request its operation describes (method, path, query and header parameters, JSON body, server URL from the document or `API_BASE_URL`, credentials from environment variables), in both the TypeScript and Python servers. Webhooks, which cannot be called, are no longer turned into tools. Shared `$ref` parameters, bodies and schemas inside the document are now resolved, so they reach the tool schemas
 - A generated server no longer registers a tool whose handler cannot run. Tools found in a README or in source code called an undefined `api` or `sdk` object (a ReferenceError on the first call), and the Python server answered with a "TODO: Implement" echo. A tool is now registered only when it has a request to make (an OpenAPI operation, or a `curl`, `fetch` or `axios` request with a literal URL shown in the README, both sent through the same request code), is one of the four GitHub tools, or is a GraphQL operation. Everything else is skipped and reported as "N tools found, M skipped: no callable implementation": in `GenerationResult.skipped`, in the CLI output and JSON, in the MCP server's summaries and under "Not included" in the generated README. Credentials in README examples are read from environment variables, never copied. A test compiles each generated TypeScript server and checks each Python server for names it uses without defining
@@ -87,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generated OpenAPI handlers now call the server named by the operation or its path before the document's `servers` (the first absolute URL, with variable defaults filled in), and send `application/x-www-form-urlencoded` and `multipart/form-data` bodies, with a binary field sent as a file part, when the operation declares only those. JSON is still preferred when the operation offers it. Tests send each request to a local HTTP server, from both the TypeScript and Python servers
 - `package-bin.test.ts` failed on a fresh install because `tsx` was missing from the core package's devDependencies. It is added (4.23.15) with the lockfile, and the test now runs the CLI against the parser source so it does not need a build
 - `install --cursor` wrote servers under `mcp.servers`, a key Cursor ignores. It now writes `mcpServers` to `~/.cursor/mcp.json`. The Claude Desktop path on Linux is now `~/.config/Claude/` as documented, an unparseable existing client config is no longer overwritten, and the Cursor guide shows the real config file
+- The web app's convert progress was a timer: the loading steps advanced on fixed delays whether or not the repository had been read, and the batch converter added a random amount to each bar every 500 ms. The steps now follow the generator's own events (`/api/convert/stream` forwards `start`, `classified`, each source's result, `generating` and `complete`, and ends the generation when the browser disconnects). The percentage and the "tools found" count are the generator's own numbers and the bar is indeterminate until the first one arrives. A failed run marks the step that was running as failed and says what to do (rate limit: set `GITHUB_TOKEN`; not found: check the URL and that the repository is public). A Cancel button stops the request. The batch converter shows an indeterminate bar per running item. Cancelling or resetting while `?url=` was in the address bar no longer restarts the conversion, and Recent Conversions now fills in (the streaming path never recorded history). `/api/convert` and `/api/convert/stream` return the same payload, built in one place, and the unused `/api/stream` route (which emitted its events only after the work had finished) is removed. Tests cover the event mapping, SSE parsing across chunk boundaries and the error messages
+- The branch and tag selector on the convert page is switched off. The generator reads the default branch whatever ref was chosen, so the selector changed the URL and nothing else
 - Edge case in Python decorator parsing with multiline strings
 - TypeScript type safety in LoadingSteps component
 
@@ -114,12 +121,14 @@ npm: `@nirholas/github-to-mcp@1.0.2` and `@nirholas/github-to-mcp-server@1.0.2`.
 ### Added
 
 #### Core Features
+
 - **Universal Conversion Engine**: Convert any GitHub repository into an MCP server
 - **Smart Detection**: Automatic extraction from OpenAPI specs, README patterns, and code
 - **Repository Classification**: Auto-identify repo type (api-sdk, mcp-server, cli-tool, library, documentation)
 - **Universal Tools**: Every repo gets 4 base tools (get_readme, list_files, read_file, search_code)
 
 #### Extraction Sources
+
 - OpenAPI/Swagger specification parsing
 - README.md tool list extraction
 - Python `@mcp.tool` decorator detection
@@ -127,6 +136,7 @@ npm: `@nirholas/github-to-mcp@1.0.2` and `@nirholas/github-to-mcp-server@1.0.2`.
 - Package.json metadata extraction
 
 #### Web Application
+
 - Modern Next.js 14 web interface
 - Dark/Light theme support with persistence
 - Conversion history with localStorage
@@ -135,12 +145,14 @@ npm: `@nirholas/github-to-mcp@1.0.2` and `@nirholas/github-to-mcp-server@1.0.2`.
 - Download MCP server code
 
 #### CLI
+
 - `npx @nirholas/github-to-mcp <url>` command
 - JSON output support
 - Configurable output directory
 - Verbose logging option
 
 #### Developer Experience
+
 - Full TypeScript support with strict mode
 - Comprehensive type definitions
 - Programmatic API for integration
@@ -149,11 +161,13 @@ npm: `@nirholas/github-to-mcp@1.0.2` and `@nirholas/github-to-mcp-server@1.0.2`.
 ### Technical Details
 
 #### Packages
+
 - `@nirholas/github-to-mcp` - Core conversion engine
 - `@github-to-mcp/openapi-parser` - OpenAPI specification parser
 - `@github-to-mcp/web` - Next.js web application
 
 #### Dependencies
+
 - Next.js 14.2
 - React 18.3
 - TypeScript 5.5
@@ -161,18 +175,21 @@ npm: `@nirholas/github-to-mcp@1.0.2` and `@nirholas/github-to-mcp-server@1.0.2`.
 - Radix UI primitives
 
 #### Browser Support
+
 - Chrome 90+
 - Firefox 88+
 - Safari 14+
 - Edge 90+
 
 ### Security
+
 - Input validation for all GitHub URLs
 - Rate limiting on API endpoints
 - Security headers (CSP, HSTS, X-Frame-Options)
 - No persistent data storage
 
 ### Known Issues
+
 - Large repositories (>1000 files) may timeout on free tier
 - Private repositories require GitHub token
 - Some edge cases in Python multiline string parsing
@@ -181,9 +198,9 @@ npm: `@nirholas/github-to-mcp@1.0.2` and `@nirholas/github-to-mcp-server@1.0.2`.
 
 ## Version History Summary
 
-| Version | Date | Highlights |
-|---------|------|------------|
-| 1.0.0 | 2026-01-11 | Initial release |
+| Version | Date       | Highlights      |
+| ------- | ---------- | --------------- |
+| 1.0.0   | 2026-01-11 | Initial release |
 
 ---
 

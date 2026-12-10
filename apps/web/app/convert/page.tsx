@@ -6,10 +6,10 @@
 
 'use client';
 
-import { useEffect, Suspense, useState } from 'react';
+import { useEffect, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Github, Zap } from 'lucide-react';
+import { ArrowLeft, Github } from 'lucide-react';
 import Link from 'next/link';
 
 import Header from '@/components/Header';
@@ -18,58 +18,46 @@ import ParticleBackground from '@/components/ParticleBackground';
 import GithubUrlInput from '@/components/GithubUrlInput';
 import ConversionResult from '@/components/convert/ConversionResult';
 import LoadingSteps from '@/components/convert/LoadingSteps';
-import GenerationProgress from '@/components/GenerationProgress';
-import { useConversion } from '@/hooks/use-conversion';
 import { useStreamingConversion } from '@/hooks/use-streaming-conversion';
-import { useGenerationProgress } from '@/hooks/use-generation-progress';
-import type { GitRef } from '@/components/BranchSelector';
 
 function ConvertContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const urlParam = searchParams.get('url');
-  const [useStreaming, setUseStreaming] = useState(true);
-  
-  // Regular conversion hook (fallback)
-  const regularConversion = useConversion();
-  
-  // Streaming conversion hook (enhanced experience)
-  const streamingConversion = useStreamingConversion();
-  
-  // Use streaming by default, fallback to regular if needed
+
   const {
     status,
     result,
     error,
+    steps,
+    progress,
+    toolsFound,
     convert: convertFn,
     reset,
-  } = useStreaming ? streamingConversion : regularConversion;
-  
-  // Get history from regular conversion hook (not available in streaming)
-  const { history } = regularConversion;
-  
-  // Streaming-specific state
-  const { steps, currentStep, progress } = streamingConversion;
+    cancel,
+    history,
+  } = useStreamingConversion();
 
-  // Auto-convert if URL is provided in query params
+  // The URL the page has already started converting. Without it, cancelling or resetting
+  // while ?url= is still in the address bar would start the same conversion again.
+  const startedUrlRef = useRef<string | null>(null);
+
+  // Auto-convert once when the page is opened with ?url=
   useEffect(() => {
-    if (urlParam && status === 'idle') {
+    if (!urlParam) {
+      startedUrlRef.current = null;
+      return;
+    }
+    if (status === 'idle' && startedUrlRef.current !== urlParam) {
+      startedUrlRef.current = urlParam;
       convertFn(urlParam);
     }
   }, [urlParam, status, convertFn]);
 
-  const handleSubmit = (url: string, ref?: GitRef | null) => {
-    // Build URL with optional ref parameter
-    let convertUrl = url;
-    if (ref && !ref.isDefault) {
-      // Append ref to URL for the conversion
-      const urlObj = new URL(url.startsWith('http') ? url : `https://${url}`);
-      // GitHub URL format: /owner/repo/tree/branch for browsing
-      // But for API, we'll pass as query param
-      convertUrl = `${url}${url.includes('?') ? '&' : '?'}ref=${encodeURIComponent(ref.sha || ref.name)}`;
-    }
-    router.push(`/convert?url=${encodeURIComponent(url)}${ref && !ref.isDefault ? `&ref=${encodeURIComponent(ref.sha || ref.name)}` : ''}`);
-    convertFn(convertUrl);
+  const handleSubmit = (url: string) => {
+    startedUrlRef.current = url;
+    router.push(`/convert?url=${encodeURIComponent(url)}`);
+    convertFn(url);
   };
 
   const handleReset = () => {
@@ -109,12 +97,6 @@ function ConvertContent() {
             <span className="text-sm font-medium text-neutral-400">
               GitHub to <span className="text-white font-semibold">MCP Server</span>
             </span>
-            {useStreaming && (
-              <span className="ml-2 px-2 py-0.5 text-xs bg-green-500/20 text-green-400 rounded-full flex items-center gap-1">
-                <Zap className="w-3 h-3" />
-                Live
-              </span>
-            )}
           </div>
           
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
@@ -136,7 +118,7 @@ function ConvertContent() {
             onSubmit={handleSubmit} 
             disabled={status === 'loading'}
             initialValue={urlParam || ''}
-            showBranchSelector={true}
+            showBranchSelector={false}
           />
         </motion.div>
 
@@ -149,11 +131,14 @@ function ConvertContent() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
             >
-              <LoadingSteps 
-                steps={useStreaming ? steps : undefined}
-                currentStep={useStreaming ? currentStep : undefined}
-                progress={useStreaming ? progress : undefined}
-                isStreaming={useStreaming}
+              <LoadingSteps
+                steps={steps}
+                progress={progress}
+                toolsFound={toolsFound}
+                onCancel={() => {
+                  cancel();
+                  router.push('/convert');
+                }}
               />
             </motion.div>
           )}

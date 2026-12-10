@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateFromGithub } from '@nirholas/github-to-mcp';
+import { buildConversionPayload } from '@/lib/convert-payload';
+import { describeConversionError } from '@/lib/convert-stream';
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,74 +29,12 @@ export async function POST(request: NextRequest) {
       githubToken: process.env.GITHUB_TOKEN,
     });
 
-    // Generate the MCP server code (TypeScript)
-    const code = result.generate();
-    
-    // Generate Python MCP server code
-    const pythonCode = result.generatePython ? result.generatePython() : '';
-
-    // Generate config snippets
-    const repoName = result.name;
-    
-    const claudeConfig = JSON.stringify({
-      mcpServers: {
-        [repoName]: {
-          command: 'npx',
-          args: ['tsx', `${repoName}-mcp/index.ts`],
-        },
-      },
-    }, null, 2);
-
-    const cursorConfig = JSON.stringify({
-      mcpServers: {
-        [repoName]: {
-          command: 'npx',
-          args: ['tsx', `${repoName}-mcp/index.ts`],
-        },
-      },
-    }, null, 2);
-
-    const claudePythonConfig = JSON.stringify({
-      mcpServers: {
-        [repoName]: {
-          command: 'python',
-          args: ['-m', `${repoName.replace(/-/g, '_')}_mcp`],
-        },
-      },
-    }, null, 2);
-
-    return NextResponse.json({
-      name: result.name,
-      tools: result.tools.map((t) => ({
-        name: t.name,
-        description: t.description,
-        inputSchema: t.inputSchema,
-        source: t.source,
-      })),
-      sources: result.sources,
-      classification: result.classification,
-      code,
-      pythonCode,
-      claudeConfig,
-      cursorConfig,
-      claudePythonConfig,
-    });
+    return NextResponse.json(buildConversionPayload(result));
   } catch (error) {
     console.error('Conversion error:', error);
     
     const message = error instanceof Error ? error.message : 'Conversion failed';
-    
-    // Handle rate limiting
-    if (message.includes('rate limit')) {
-      return NextResponse.json(
-        { error: 'GitHub API rate limit exceeded. Please try again later or provide a GitHub token.' },
-        { status: 429 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: message },
-      { status: 500 }
-    );
+    const { code, error: text, status } = describeConversionError(message);
+    return NextResponse.json({ error: text, code }, { status });
   }
 }
