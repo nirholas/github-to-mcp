@@ -142,7 +142,7 @@ interface GeneratorOptions {
   token?: string;
   
   /** Output language */
-  language?: 'typescript' | 'python';
+  language?: 'typescript' | 'python' | 'go';
   
   /** Only include these tools */
   includeTools?: string[];

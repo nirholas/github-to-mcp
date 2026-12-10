@@ -6,7 +6,7 @@ Complete reference for the options that exist in the code. The CLI is `packages/
 
 | Option              | Type                                 | Default               | Description                                    |
 | ------------------- | ------------------------------------ | --------------------- | ---------------------------------------------- |
-| `-o, --output`      | `'typescript' \| 'json' \| 'python'` | `typescript`          | Output format                                  |
+| `-o, --output`      | `'typescript' \| 'json' \| 'python' \| 'go'` | `typescript`          | Output format                                  |
 | `-d, --dir`         | `string`                             | `./mcp-tools`         | Parent output directory (`<dir>/<repo-name>/`) |
 | `-f, --file`        | `string`                             |                       | File containing GitHub URLs                    |
 | `--sources`         | `string`                             | `readme,openapi,code` | Comma-separated extraction sources             |
@@ -63,5 +63,6 @@ When GitHub rejects a request for rate limiting, the client throws an error that
 | Format       | What is written to `<dir>/<repo-name>/`                                    |
 | ------------ | -------------------------------------------------------------------------- |
 | `typescript` | `index.ts`, `package.json` (with `npm start`, Node >= 22.18), `README.md`  |
-| `python`     | `server.py`                                                                |
+| `python`     | `server.py`, `requirements.txt`, `README.md`                               |
+| `go`         | `main.go`, `go.mod`, `README.md` (run `go mod tidy && go build`)           |
 | `json`       | `tools.json` (names, descriptions, input schemas, classification, sources) |

@@ -10,7 +10,7 @@
 
 import { Command } from 'commander';
 import { addServerToConfig, getClientConfigPath, type ClientPlatform } from './client-config';
-import { generateFromGithub, generateFromGithubBatch, GenerationResult, ExtractedTool } from './index';
+import { generateFromGithub, generateFromGithubBatch, GenerationResult, ExtractedTool, type OutputLanguage } from './index';
 import { describeGenerated, skippedLines } from './callable';
 import ora from 'ora';
 import chalk from 'chalk';
@@ -41,6 +41,11 @@ const program = new Command();
 // Logging utilities
 let isQuiet = false;
 let isVerbose = false;
+
+/** The server language an `--output` value asks for; `json` and anything unrecognised write TypeScript */
+function languageFor(format: unknown): OutputLanguage {
+  return format === 'python' || format === 'go' ? format : 'typescript';
+}
 
 function log(message: string): void {
   if (!isQuiet) {
@@ -127,6 +132,7 @@ async function runInteractive(): Promise<void> {
       choices: [
         { title: 'TypeScript', value: 'typescript' },
         { title: 'Python', value: 'python' },
+        { title: 'Go', value: 'go' },
         { title: 'JSON', value: 'json' }
       ],
       initial: 0
@@ -177,7 +183,7 @@ async function runInteractive(): Promise<void> {
   try {
     const result = await generateFromGithub(response.url, {
       sources: response.sources,
-      outputLanguage: response.output === 'python' ? 'python' : 'typescript'
+      outputLanguage: languageFor(response.output)
     });
 
     spinner.succeed(chalk.green('Conversion complete!'));
@@ -619,7 +625,7 @@ program
 // Default convert command
 program
   .argument('[urls...]', 'GitHub repository URLs')
-  .option('-o, --output <format>', 'Output format (typescript, json, python)', 'typescript')
+  .option('-o, --output <format>', 'Output format (typescript, python, go, json)', 'typescript')
   .option('-d, --dir <path>', 'Output directory', './mcp-tools')
   .option('-f, --file <path>', 'File containing list of GitHub URLs')
   .option('-i, --interactive', 'Interactive mode')
@@ -686,7 +692,7 @@ program
         sources: options.sources.split(','),
         followDocs: options.followDocs,
         depth: parseInt(options.depth),
-        outputLanguage: outputFormat === 'python' ? 'python' as const : 'typescript' as const,
+        outputLanguage: languageFor(outputFormat),
         githubToken: options.token,
         cache: options.cache !== false
       };
@@ -731,11 +737,6 @@ program
             JSON.stringify(jsonOutput, null, 2)
           );
           log(chalk.green(`\n✓ Saved JSON to ${outputDir}/tools.json`));
-        } else if (outputFormat === 'python') {
-          await fs.mkdir(outputDir, { recursive: true });
-          const pythonCode = result.generatePython?.() ?? result.generate();
-          await fs.writeFile(path.join(outputDir, 'server.py'), pythonCode);
-          log(chalk.green(`\n✓ Saved Python to ${outputDir}/server.py`));
         } else {
           await result.save(outputDir);
           log(chalk.green(`\n✓ Saved to ${outputDir}`));

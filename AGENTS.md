@@ -1,6 +1,6 @@
 # github-to-mcp: agent guide
 
-github-to-mcp converts a GitHub repository into a Model Context Protocol (MCP) server. It reads the repo's OpenAPI specs, GraphQL schemas, README and `.ts`/`.js`/`.py` source, then generates a runnable TypeScript or Python MCP server. See [README.md](README.md) for the user documentation.
+github-to-mcp converts a GitHub repository into a Model Context Protocol (MCP) server. It reads the repo's OpenAPI specs, GraphQL schemas, README and `.ts`/`.js`/`.py` source, then generates a runnable TypeScript, Python or Go MCP server. See [README.md](README.md) for the user documentation.
 
 ## Layout
 

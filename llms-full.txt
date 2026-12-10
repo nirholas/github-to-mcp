@@ -8,7 +8,7 @@
 2. Classifies the repository (API SDK, CLI tool, library, documentation, MCP server and others).
 3. Extracts tools from the enabled sources: README (command and function patterns), OpenAPI/Swagger specs (JSON or YAML found in the repository), code (Python `@mcp.tool` style decorators, TypeScript server registrations and more), plus GraphQL schemas, and MCP introspection when the repository is itself an MCP server.
 4. Adds four universal tools to every result: `get_readme`, `list_files`, `read_file`, `search_code`.
-5. Writes a TypeScript server (`index.ts`, `package.json`, `README.md`), a Python server (`server.py`) or a `tools.json` description.
+5. Writes a TypeScript server (`index.ts`, `package.json`, `README.md`), a Python server (`server.py`, `requirements.txt`, `README.md`), a Go server (`main.go`, `go.mod`, `README.md`) or a `tools.json` description.
 
 ## Install and run
 
@@ -27,7 +27,7 @@ The MCP server is published as `@nirholas/github-to-mcp-server` (`npx -y @nirhol
 
 ## CLI
 
-`github-to-mcp [options] <urls...>` converts repositories. Options: `-o, --output <typescript|json|python>`, `-d, --dir <path>` (parent directory, default `./mcp-tools`, server goes to `<dir>/<repo-name>/`), `-f, --file <path>` (URL list), `--sources <list>` (default `readme,openapi,code`), `--token <token>`, `--no-cache`, `--follow-docs`, `--depth <n>`, `--config <json file>`, `-i, --interactive`, `-w, --watch`, `-v, --verbose`, `-q, --quiet`. Subcommands: `validate <file>` and `install <url>` (`--claude`, `--cursor`, `--vscode`, `--all`, `--dry-run`).
+`github-to-mcp [options] <urls...>` converts repositories. Options: `-o, --output <typescript|json|python|go>`, `-d, --dir <path>` (parent directory, default `./mcp-tools`, server goes to `<dir>/<repo-name>/`), `-f, --file <path>` (URL list), `--sources <list>` (default `readme,openapi,code`), `--token <token>`, `--no-cache`, `--follow-docs`, `--depth <n>`, `--config <json file>`, `-i, --interactive`, `-w, --watch`, `-v, --verbose`, `-q, --quiet`. Subcommands: `validate <file>` and `install <url>` (`--claude`, `--cursor`, `--vscode`, `--all`, `--dry-run`).
 
 ## Library
 

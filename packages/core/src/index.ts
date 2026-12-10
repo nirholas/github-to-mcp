@@ -167,7 +167,7 @@ export class GithubToMcpGenerator {
       metadata,
       generate: () => this.generateCode(uniqueTools, repoMeta.repo, repoMeta.owner, outputLanguage),
       generatePython: () => this.pythonGenerator.generateServer(uniqueTools, repoMeta.repo, repoMeta.owner),
-      save: async (outputDir: string) => this.saveToFiles(uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped)
+      save: async (outputDir: string) => this.saveToFiles(uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped, outputLanguage)
     };
 
     return result;
@@ -554,9 +554,11 @@ export class GithubToMcpGenerator {
    * Generate TypeScript MCP server code
    */
   private generateCode(allTools: ExtractedTool[], repoName: string, owner?: string, language: OutputLanguage = 'typescript'): string {
-    // If Python output requested, use Python generator
     if (language === 'python') {
       return this.pythonGenerator.generateServer(allTools, repoName, owner || 'unknown');
+    }
+    if (language === 'go') {
+      return this.goGenerator.generateServer(allTools, repoName, owner || 'unknown');
     }
 
     // A tool with nothing to run is not registered at all, so no handler is ever a placeholder
@@ -642,9 +644,29 @@ main().catch(console.error);
   /**
    * Save generated code to files
    */
-  private async saveToFiles(allTools: ExtractedTool[], repoName: string, owner: string, outputDir: string, skipped: SkippedTool[] = []): Promise<void> {
+  private async saveToFiles(
+    allTools: ExtractedTool[],
+    repoName: string,
+    owner: string,
+    outputDir: string,
+    skipped: SkippedTool[] = [],
+    language: OutputLanguage = 'typescript'
+  ): Promise<void> {
     await fs.mkdir(outputDir, { recursive: true });
     const tools = allTools.filter(isCallable);
+
+    await fs.writeFile(path.join(outputDir, 'README.md'), this.generateReadme(tools, repoName, skipped, language));
+
+    if (language === 'python') {
+      await fs.writeFile(path.join(outputDir, 'server.py'), this.generateCode(tools, repoName, owner, 'python'));
+      await fs.writeFile(path.join(outputDir, 'requirements.txt'), this.pythonGenerator.generateRequirements());
+      return;
+    }
+    if (language === 'go') {
+      await fs.writeFile(path.join(outputDir, 'main.go'), this.generateCode(tools, repoName, owner, 'go'));
+      await fs.writeFile(path.join(outputDir, 'go.mod'), this.goGenerator.generateGoMod(repoName));
+      return;
+    }
 
     // Generate main server file
     const serverCode = this.generateCode(tools, repoName, owner);
@@ -670,17 +692,14 @@ main().catch(console.error);
       path.join(outputDir, 'package.json'),
       JSON.stringify(packageJson, null, 2)
     );
-
-    // Generate README
-    const readme = this.generateReadme(tools, repoName, skipped);
-    await fs.writeFile(path.join(outputDir, 'README.md'), readme);
   }
 
   /**
    * Generate README for the MCP server
    */
-  private generateReadme(tools: ExtractedTool[], repoName: string, skipped: SkippedTool[] = []): string {
+  private generateReadme(tools: ExtractedTool[], repoName: string, skipped: SkippedTool[] = [], language: OutputLanguage = 'typescript'): string {
     const toolsList = tools.map(t => `- \`${t.name}\`: ${t.description}`).join('\n');
+    const moduleName = this.goGenerator.sanitizeModuleName(repoName);
 
     const graphqlTools = tools.filter(t => t.graphql);
     const endpoints = [...new Set(graphqlTools.flatMap(t => (t.graphql?.endpoint ? [t.graphql.endpoint] : [])))];
@@ -692,6 +711,27 @@ Tools generated from a GraphQL schema send one query or mutation each to ${
         : 'the endpoint you give them, because the repository states none'
     }.
 Set \`GRAPHQL_ENDPOINT\` to send them to another URL${graphqlTools.some(t => !t.graphql?.endpoint) ? ' (required for the tools whose repository names none)' : ''}, and \`GRAPHQL_TOKEN\` to send a bearer token.`;
+
+    const setup = {
+      typescript: {
+        install: 'npm install',
+        run: 'npm start',
+        requires: 'Requires Node.js 22.18 or newer, which runs the TypeScript file directly.',
+        command: '"command": "node",\n      "args": ["/absolute/path/to/this/directory/index.ts"],',
+      },
+      python: {
+        install: 'pip install -r requirements.txt',
+        run: 'python server.py',
+        requires: 'Requires Python 3.10 or newer.',
+        command: '"command": "python",\n      "args": ["/absolute/path/to/this/directory/server.py"],',
+      },
+      go: {
+        install: `go mod tidy\ngo build -o ${moduleName}-mcp .`,
+        run: `./${moduleName}-mcp`,
+        requires: 'Requires Go 1.23 or newer.',
+        command: `"command": "/absolute/path/to/this/directory/${moduleName}-mcp",`,
+      },
+    }[language];
 
     return `# ${repoName} MCP Server
 
@@ -710,16 +750,16 @@ ${skipped.map(t => `- \`${t.name}\` (${t.source}): ${t.detail}`).join('\n')}
 ` : ''}## Installation
 
 \`\`\`bash
-npm install
+${setup.install}
 \`\`\`
 
 ## Usage
 
 \`\`\`bash
-npm start
+${setup.run}
 \`\`\`
 
-Requires Node.js 22.18 or newer, which runs the TypeScript file directly.
+${setup.requires}
 Set \`GITHUB_TOKEN\` to raise the GitHub API rate limit from 60 to 5000
 requests per hour.${tools.some(t => t.http) ? `
 
@@ -734,8 +774,7 @@ from environment variables: ${[...new Set(tools.flatMap(t => (t.http?.auth ? [`\
 {
   "mcpServers": {
     "${repoName}": {
-      "command": "node",
-      "args": ["/absolute/path/to/this/directory/index.ts"],
+      ${setup.command}
       "env": { "GITHUB_TOKEN": "<your token, optional>" }
     }
   }

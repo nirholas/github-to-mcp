@@ -16,7 +16,7 @@ Requires Node.js 22.20+ or 24.5+.
 # Write a TypeScript server to ./mcp-tools
 npx -y @nirholas/github-to-mcp https://github.com/owner/repo
 
-# Choose the output directory and language (typescript, python or json)
+# Choose the output directory and language (typescript, python, go or json)
 npx -y @nirholas/github-to-mcp https://github.com/owner/repo --dir ./my-server --output python
 
 # Only some extraction sources (default: readme,openapi,code)

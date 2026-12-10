@@ -10,7 +10,7 @@ github-to-mcp [options] <urls...>
 
 | Option                  | Description                                     | Default               |
 | ----------------------- | ----------------------------------------------- | --------------------- |
-| `-o, --output <format>` | Output format: `typescript`, `json` or `python` | `typescript`          |
+| `-o, --output <format>` | Output format: `typescript`, `json`, `python` or `go` | `typescript`          |
 | `-d, --dir <path>`      | Parent output directory (`<dir>/<repo-name>/`)  | `./mcp-tools`         |
 | `--sources <types>`     | Comma-separated extraction sources              | `readme,openapi,code` |
 | `--token <token>`       | GitHub personal access token                    | `$GITHUB_TOKEN`       |
@@ -73,4 +73,4 @@ export GITHUB_TOKEN=ghp_xxxxxxxxxxxxx
 
 ## Output
 
-A TypeScript conversion writes `<dir>/<repo-name>/` containing `index.ts`, `package.json` and `README.md`. Install and run it with `npm install && npm start` (Node.js 22.18 or newer). Python output is a single `server.py`; JSON output is `tools.json`.
+A TypeScript conversion writes `<dir>/<repo-name>/` containing `index.ts`, `package.json` and `README.md`. Install and run it with `npm install && npm start` (Node.js 22.18 or newer). Python output is `server.py`, `requirements.txt` and `README.md`; Go output is `main.go`, `go.mod` and `README.md` (run `go mod tidy && go build`); JSON output is `tools.json`.

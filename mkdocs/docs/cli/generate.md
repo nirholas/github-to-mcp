@@ -12,7 +12,7 @@ github-to-mcp [options] <urls...>
 
 | Option                          | Description                                                                                                                     | Default               |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `-o, --output <format>`         | Output format: `typescript`, `json` or `python`                                                                                 | `typescript`          |
+| `-o, --output <format>`         | Output format: `typescript`, `json`, `python` or `go`                                                                                 | `typescript`          |
 | `-d, --dir <path>`              | Parent output directory. Each server is written to `<dir>/<repo-name>/`                                                         | `./mcp-tools`         |
 | `-f, --file <path>`             | File containing a list of GitHub URLs                                                                                           |                       |
 | `--sources <types>`             | Comma-separated sources to extract from                                                                                         | `readme,openapi,code` |
@@ -61,7 +61,7 @@ github-to-mcp --file repos.txt --dir ./servers
 
 ## Running the generated server
 
-Each repository gets its own directory, `<dir>/<repo-name>/`, holding a standalone package (`index.ts`, `package.json`, `README.md`). `-o python` writes a single `server.py`; `-o json` writes `tools.json`.
+Each repository gets its own directory, `<dir>/<repo-name>/`, holding a standalone package (`index.ts`, `package.json`, `README.md`). `-o python` writes `server.py` and `requirements.txt`; `-o go` writes `main.go` and `go.mod`; `-o json` writes `tools.json`.
 
 ```bash
 cd mcp-tools/Hello-World

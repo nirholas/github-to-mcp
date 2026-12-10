@@ -6,122 +6,61 @@
 
 import type { ExtractedTool } from './types';
 import { isCallable } from './callable';
+import { GO_GITHUB_RUNTIME, GO_GRAPHQL_RUNTIME, GO_HTTP_RUNTIME, GO_IMPORTS, goHttpCall, goString } from './go-handlers';
 
-/**
- * Shared code that every GraphQL handler in a generated Go server calls.
- * Emitted once, only when the server has at least one such handler.
- */
-const GO_GRAPHQL_RUNTIME = `// GraphQL access for tools generated from schema files.
-// The endpoint is the one the repository states. Set GRAPHQL_ENDPOINT to use another (or, when the
-// repository states none, to name one), and GRAPHQL_TOKEN to send a bearer token.
-type graphqlCall struct {
-	Query     string
-	Variables []string
-	Endpoint  string
+/** The Go module the generated server needs, and the toolchain it was written against */
+const MCP_GO_VERSION = 'v0.45.0';
+const GO_VERSION = '1.23.0';
+
+/** The MCP property constructor for a JSON Schema property */
+function propertyKind(spec: { type?: string | string[]; properties?: unknown; items?: unknown }): string {
+  const declared = Array.isArray(spec.type) ? spec.type.find(type => type !== 'null') : spec.type;
+  const type = declared ?? (spec.properties ? 'object' : spec.items ? 'array' : 'string');
+  const kinds: Record<string, string> = {
+    string: 'String',
+    number: 'Number',
+    integer: 'Number',
+    boolean: 'Boolean',
+    array: 'Array',
+    object: 'Object',
+  };
+  return kinds[type] ?? 'String';
 }
-
-func callGraphql(ctx context.Context, call graphqlCall, arguments map[string]interface{}) *mcp.CallToolResult {
-	endpoint := os.Getenv("GRAPHQL_ENDPOINT")
-	if endpoint == "" {
-		endpoint = call.Endpoint
-	}
-	lower := strings.ToLower(endpoint)
-	if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
-		return mcp.NewToolResultError("The repository does not state a GraphQL endpoint. Set GRAPHQL_ENDPOINT to the URL that accepts GraphQL requests.")
-	}
-
-	variables := map[string]interface{}{}
-	for _, name := range call.Variables {
-		if value, ok := arguments[name]; ok && value != nil {
-			variables[name] = value
-		}
-	}
-	payload, err := json.Marshal(map[string]interface{}{"query": call.Query, "variables": variables})
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("Failed to encode request: %v", err))
-	}
-
-	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(payload))
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("Failed to build request: %v", err))
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-	token := os.Getenv("GRAPHQL_TOKEN")
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("GraphQL request failed: %v", err))
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("Failed to read response: %v", err))
-	}
-	if resp.StatusCode >= 400 {
-		hint := ""
-		if (resp.StatusCode == 401 || resp.StatusCode == 403) && token == "" {
-			hint = "\\nThis endpoint may need credentials. Set GRAPHQL_TOKEN and restart the server."
-		}
-		return mcp.NewToolResultError(fmt.Sprintf("HTTP %d %s\\n%s%s", resp.StatusCode, http.StatusText(resp.StatusCode), string(body), hint))
-	}
-
-	var result struct {
-		Data   json.RawMessage   \`json:"data"\`
-		Errors []json.RawMessage \`json:"errors"\`
-	}
-	if err := json.Unmarshal(body, &result); err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("The endpoint did not answer with JSON: %v", err))
-	}
-	if len(result.Errors) > 0 {
-		return mcp.NewToolResultError(fmt.Sprintf("GraphQL errors: %s", formatJSON(result.Errors)))
-	}
-	return mcp.NewToolResultText(formatJSON(result.Data))
-}
-`;
 
 /**
  * Generate Go MCP server code from tools
  */
 export class GoGenerator {
   /**
-   * The tools this generator can write a working handler for: the universal GitHub tools and
-   * GraphQL operations. A request described by `http` is not written in Go yet, so a Go server
-   * leaves those tools out rather than register one it cannot run.
-   */
-  supports(tool: ExtractedTool): boolean {
-    return isCallable(tool) && !tool.http;
-  }
-
-  /**
-   * Generate complete Go MCP server code
+   * Generate complete Go MCP server code. Every callable tool gets a handler:
+   * the GitHub tools, the HTTP requests (OpenAPI operations and README requests) and the GraphQL operations.
    */
   generateServer(allTools: ExtractedTool[], repoName: string, owner: string): string {
-    const tools = allTools.filter(tool => this.supports(tool));
-    const toolDefinitions = this.generateToolDefinitions(tools);
-    const toolHandlers = this.generateToolHandlers(tools, owner, repoName);
+    const tools = allTools.filter(isCallable);
+    const names = this.handlerNames(tools);
+    const universal = tools.some(tool => tool.source.type === 'universal');
+    const http = tools.some(tool => tool.http);
+    const graphql = tools.some(tool => tool.graphql);
     const moduleName = this.sanitizeModuleName(repoName);
-    const hasGraphql = tools.some(tool => tool.graphql);
-    const bytesImport = hasGraphql ? '\t"bytes"\n' : '';
-    const stringsImport = hasGraphql ? '\t"strings"\n' : '';
-    
+
+    const imports = new Set<string>(GO_IMPORTS.base);
+    if (universal) GO_IMPORTS.github.forEach(name => imports.add(name));
+    if (http) GO_IMPORTS.http.forEach(name => imports.add(name));
+    if (graphql) GO_IMPORTS.graphql.forEach(name => imports.add(name));
+    const standardImports = [...imports].sort().map(name => `\t"${name}"`).join('\n');
+
+    const runtime = [universal ? GO_GITHUB_RUNTIME : '', http ? GO_HTTP_RUNTIME : '', graphql ? GO_GRAPHQL_RUNTIME : '']
+      .filter(Boolean)
+      .join('\n');
+
     return `// Auto-generated MCP server for ${repoName}
 // Generated by @nirholas/github-to-mcp
 
 package main
 
 import (
-${bytesImport}	"context"
-	"encoding/json"
-	"fmt"
-	"io"
-	"net/http"
-	"os"
-${stringsImport}
+${standardImports}
+
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -129,10 +68,8 @@ ${stringsImport}
 func main() {
 	// Create server instance
 	s := server.NewMCPServer(
-		"${moduleName}-mcp",
+		${goString(`${moduleName}-mcp`)},
 		"1.0.0",
-		server.WithResourceCapabilities(true, true),
-		server.WithPromptCapabilities(true),
 		server.WithToolCapabilities(true),
 	)
 
@@ -147,189 +84,195 @@ func main() {
 }
 
 func registerTools(s *server.MCPServer) {
-${toolDefinitions}
+${this.generateToolDefinitions(tools, names)}
 }
 
 // Tool handler implementations
-${toolHandlers}
+${tools.map((tool, index) => this.generateHandler(tool, names[index], owner, repoName)).join('\n\n')}
 
-// Helper function to make HTTP requests
-func httpGet(url string, headers map[string]string) ([]byte, error) {
-	req, err := http.NewRequest("GET", url, nil)
-	if err != nil {
-		return nil, err
-	}
-	
-	for key, value := range headers {
-		req.Header.Set(key, value)
-	}
-	
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	
-	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("HTTP error: %d", resp.StatusCode)
-	}
-	
-	return io.ReadAll(resp.Body)
-}
-
-${hasGraphql ? GO_GRAPHQL_RUNTIME + '\n' : ''}// Helper function to format JSON response
+${runtime}
+// Helper function to format JSON response
 func formatJSON(data interface{}) string {
-	bytes, err := json.MarshalIndent(data, "", "  ")
+	out, err := json.MarshalIndent(data, "", "  ")
 	if err != nil {
 		return fmt.Sprintf("%v", data)
 	}
-	return string(bytes)
+	return string(out)
 }
 `;
   }
 
   /**
+   * One Go function name per tool: letters and digits only, never repeated
+   */
+  private handlerNames(tools: ExtractedTool[]): string[] {
+    const taken = new Set<string>();
+    return tools.map(tool => {
+      const base =
+        'handle' +
+        (tool.name
+          .split(/[^A-Za-z0-9]+/)
+          .filter(Boolean)
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+          .join('') || 'Tool');
+      let candidate = base;
+      for (let n = 2; taken.has(candidate); n++) candidate = `${base}${n}`;
+      taken.add(candidate);
+      return candidate;
+    });
+  }
+
+  /**
    * Generate Go tool definitions
    */
-  private generateToolDefinitions(tools: ExtractedTool[]): string {
-    return tools.map(tool => {
-      const required = new Set(tool.inputSchema.required || []);
-      const options = Object.entries(tool.inputSchema.properties || {}).map(([name, schema]) => {
-        const spec = schema as { type?: string; description?: string };
-        const kind = { string: 'String', number: 'Number', integer: 'Number', boolean: 'Boolean', array: 'Array', object: 'Object' }[spec.type ?? 'string'] ?? 'String';
-        const parts = [`mcp.Description("${this.escapeString(spec.description ?? name)}")`];
+  private generateToolDefinitions(tools: ExtractedTool[], names: string[]): string {
+    return tools.map((tool, index) => {
+      const required = new Set<string>(tool.inputSchema.required || []);
+      const options = Object.entries<{ type?: string | string[]; description?: string }>(tool.inputSchema.properties || {}).map(([name, schema]) => {
+        const parts = [`mcp.Description(${goString(schema.description ?? name)})`];
         if (required.has(name)) parts.unshift('mcp.Required()');
-        return `\t\t\tmcp.With${kind}("${this.escapeString(name)}",\n${parts.map(part => `\t\t\t\t${part},`).join('\n')}\n\t\t\t),`;
+        return `\t\t\tmcp.With${propertyKind(schema)}(${goString(name)},\n${parts.map(part => `\t\t\t\t${part},`).join('\n')}\n\t\t\t),`;
       });
-      return `\t// Register ${tool.name}
+      return `\t// Register ${tool.name.replace(/[^\x20-\x7e]/g, '?')}
 \ts.AddTool(
-\t\tmcp.NewTool("${tool.name}",
-\t\t\tmcp.WithDescription("${this.escapeString(tool.description)}"),
+\t\tmcp.NewTool(${goString(tool.name)},
+\t\t\tmcp.WithDescription(${goString(tool.description)}),
 ${options.join('\n')}
 \t\t),
-\t\thandle${this.toPascalCase(tool.name)},
+\t\t${names[index]},
 \t)`;
     }).join('\n\n');
   }
 
   /**
-   * Generate tool handler functions
+   * Generate one tool handler function
    */
-  private generateToolHandlers(tools: ExtractedTool[], owner: string, repo: string): string {
-    return tools.map(tool => {
-      const funcName = `handle${this.toPascalCase(tool.name)}`;
-      const impl = this.generateGoImplementation(tool, owner, repo);
-      
-      return `func ${funcName}(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	arguments := request.Params.Arguments
-${impl}
+  private generateHandler(tool: ExtractedTool, funcName: string, owner: string, repo: string): string {
+    const body = this.generateGoImplementation(tool, owner, repo);
+    // Go rejects a variable that is declared and never read
+    const arguments_ = body.includes('arguments') ? '\targuments := request.GetArguments()\n' : '';
+    return `func ${funcName}(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+${arguments_}${body}
 }`;
-    }).join('\n\n');
   }
 
   /**
    * Generate Go implementation for a tool
    */
   private generateGoImplementation(tool: ExtractedTool, owner: string, repo: string): string {
-    // Check if it's a universal tool
-    if (tool.source.type === 'universal') {
-      return this.generateUniversalToolGo(tool.name, owner, repo);
+    if (tool.http) {
+      return `\treturn callApi(ctx, ${goHttpCall(tool.http)}, arguments), nil`;
     }
 
     if (tool.graphql) {
-      return `	return callGraphql(ctx, graphqlCall{
-		Query:     ${JSON.stringify(tool.graphql.query)},
-		Variables: []string{${tool.graphql.variables.map(name => JSON.stringify(name)).join(', ')}},
-		Endpoint:  ${JSON.stringify(tool.graphql.endpoint ?? '')},
+      return `\treturn callGraphql(ctx, graphqlCall{
+		Query:     ${goString(tool.graphql.query)},
+		Variables: []string{${tool.graphql.variables.map(goString).join(', ')}},
+		Endpoint:  ${goString(tool.graphql.endpoint ?? '')},
 	}, arguments), nil`;
     }
 
-    throw new Error(`No Go implementation for the tool ${tool.name}`);
+    return this.generateUniversalToolGo(tool.name, owner, repo);
   }
 
   /**
    * Generate Go code for universal tools
    */
   private generateUniversalToolGo(name: string, owner: string, repo: string): string {
+    const api = `https://api.github.com/repos/${owner}/${repo}`;
     switch (name) {
       case 'get_readme':
-        return `	url := "https://api.github.com/repos/${owner}/${repo}/readme"
-	headers := map[string]string{"Accept": "application/vnd.github.raw"}
-	
-	body, err := httpGet(url, headers)
+        return `	status, body, err := githubGet(ctx, ${goString(`${api}/readme`)}, "application/vnd.github.raw")
 	if err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to fetch README: %v", err)), nil
 	}
-	
+	if status == 404 {
+		return mcp.NewToolResultText("No README found in this repository."), nil
+	}
+	if status >= 400 {
+		return mcp.NewToolResultError(fmt.Sprintf("Failed to fetch README (HTTP %d)", status)), nil
+	}
 	return mcp.NewToolResultText(string(body)), nil`;
 
       case 'list_files':
         return `	path, _ := arguments["path"].(string)
-	url := fmt.Sprintf("https://api.github.com/repos/${owner}/${repo}/contents/%s", path)
-	
-	body, err := httpGet(url, nil)
+	status, body, err := githubGet(ctx, ${goString(`${api}/contents/`)}+githubPath(path), "application/vnd.github+json")
 	if err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to list files: %v", err)), nil
 	}
-	
-	var files []map[string]interface{}
-	if err := json.Unmarshal(body, &files); err != nil {
-		// Single file response
-		var file map[string]interface{}
-		if err := json.Unmarshal(body, &file); err != nil {
+	if status == 404 {
+		if path == "" {
+			path = "/"
+		}
+		return mcp.NewToolResultText(fmt.Sprintf("Directory not found: %s", path)), nil
+	}
+	if status >= 400 {
+		return mcp.NewToolResultError(fmt.Sprintf("Failed to list files (HTTP %d)", status)), nil
+	}
+
+	var entries []map[string]interface{}
+	if err := json.Unmarshal(body, &entries); err != nil {
+		// A single file comes back as one object
+		var entry map[string]interface{}
+		if err := json.Unmarshal(body, &entry); err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("Failed to parse response: %v", err)), nil
 		}
-		files = []map[string]interface{}{file}
+		entries = []map[string]interface{}{entry}
 	}
-	
-	result := make([]map[string]string, 0, len(files))
-	for _, f := range files {
+
+	result := make([]map[string]string, 0, len(entries))
+	for _, entry := range entries {
 		result = append(result, map[string]string{
-			"name": f["name"].(string),
-			"type": f["type"].(string),
-			"path": f["path"].(string),
+			"name": stringField(entry, "name"),
+			"type": stringField(entry, "type"),
+			"path": stringField(entry, "path"),
 		})
 	}
-	
 	return mcp.NewToolResultText(formatJSON(result)), nil`;
 
       case 'read_file':
         return `	path, _ := arguments["path"].(string)
-	url := fmt.Sprintf("https://api.github.com/repos/${owner}/${repo}/contents/%s", path)
-	headers := map[string]string{"Accept": "application/vnd.github.raw"}
-	
-	body, err := httpGet(url, headers)
+	status, body, err := githubGet(ctx, ${goString(`${api}/contents/`)}+githubPath(path), "application/vnd.github.raw")
 	if err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to read file: %v", err)), nil
 	}
-	
+	if status == 404 {
+		return mcp.NewToolResultText(fmt.Sprintf("File not found: %s. Use list_files to see available files.", path)), nil
+	}
+	if status >= 400 {
+		return mcp.NewToolResultError(fmt.Sprintf("Failed to read file (HTTP %d): %s", status, path)), nil
+	}
 	return mcp.NewToolResultText(string(body)), nil`;
 
       case 'search_code':
         return `	query, _ := arguments["query"].(string)
-	url := fmt.Sprintf("https://api.github.com/search/code?q=%s+repo:${owner}/${repo}", query)
-	
-	body, err := httpGet(url, nil)
+	status, body, err := githubGet(ctx, "https://api.github.com/search/code?q="+url.QueryEscape(query)+${goString(`+repo:${owner}/${repo}`)}, "application/vnd.github+json")
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("Failed to search code: %v", err)), nil
+		return mcp.NewToolResultError(fmt.Sprintf("Search failed: %v", err)), nil
 	}
-	
+	if status == 403 {
+		return mcp.NewToolResultText("GitHub API rate limit exceeded, or code search needs authentication. Set the GITHUB_TOKEN environment variable for this server (60 requests per hour without it, 5000 with it)."), nil
+	}
+	if status == 422 {
+		return mcp.NewToolResultText("Search query invalid. Try a simpler search term."), nil
+	}
+	if status >= 400 {
+		return mcp.NewToolResultError(fmt.Sprintf("Search failed (HTTP %d)", status)), nil
+	}
+
 	var data struct {
 		Items []struct {
 			Path    string \`json:"path"\`
 			HtmlURL string \`json:"html_url"\`
 		} \`json:"items"\`
 	}
-	
 	if err := json.Unmarshal(body, &data); err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("Failed to parse response: %v", err)), nil
 	}
-	
 	if len(data.Items) == 0 {
 		return mcp.NewToolResultText(fmt.Sprintf("No results found for: %s", query)), nil
 	}
-	
+
 	results := make([]map[string]string, 0, 10)
 	for i, item := range data.Items {
 		if i >= 10 {
@@ -340,7 +283,6 @@ ${impl}
 			"url":  item.HtmlURL,
 		})
 	}
-	
 	return mcp.NewToolResultText(formatJSON(results)), nil`;
 
       default:
@@ -349,89 +291,22 @@ ${impl}
   }
 
   /**
-   * Generate go.mod content
+   * Generate go.mod content. The module's own dependencies are resolved by `go mod tidy`.
    */
   generateGoMod(repoName: string): string {
     const moduleName = this.sanitizeModuleName(repoName);
     return `module ${moduleName}-mcp
 
-go 1.21
+go ${GO_VERSION}
 
-require github.com/mark3labs/mcp-go v0.6.0
+require github.com/mark3labs/mcp-go ${MCP_GO_VERSION}
 `;
-  }
-
-  /**
-   * Generate README content
-   */
-  generateReadme(repoName: string, owner: string): string {
-    const moduleName = this.sanitizeModuleName(repoName);
-    return `# ${repoName} MCP Server (Go)
-
-Auto-generated MCP server for interacting with the ${owner}/${repoName} GitHub repository.
-
-## Installation
-
-\`\`\`bash
-go build -o ${moduleName}-mcp .
-\`\`\`
-
-## Usage
-
-### With Claude Desktop
-
-Add to your \`claude_desktop_config.json\`:
-
-\`\`\`json
-{
-  "mcpServers": {
-    "${moduleName}": {
-      "command": "/path/to/${moduleName}-mcp"
-    }
-  }
-}
-\`\`\`
-
-### Standalone
-
-\`\`\`bash
-./${moduleName}-mcp
-\`\`\`
-
-## Dependencies
-
-- [mcp-go](https://github.com/mark3labs/mcp-go) - Go SDK for Model Context Protocol
-
-## License
-
-MIT
-`;
-  }
-
-  /**
-   * Convert tool name to PascalCase for Go function names
-   */
-  private toPascalCase(name: string): string {
-    return name
-      .split(/[-_]/)
-      .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-      .join('');
   }
 
   /**
    * Sanitize module name for Go
    */
-  private sanitizeModuleName(name: string): string {
+  sanitizeModuleName(name: string): string {
     return name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/--+/g, '-');
-  }
-
-  /**
-   * Escape string for Go
-   */
-  private escapeString(str: string): string {
-    return str
-      .replace(/\\/g, '\\\\')
-      .replace(/"/g, '\\"')
-      .replace(/\n/g, '\\n');
   }
 }

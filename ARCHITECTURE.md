@@ -246,7 +246,7 @@ interface GithubToMcpOptions {
   sources?: ('readme' | 'openapi' | 'graphql' | 'code')[];
   
   // Output language
-  outputLanguage?: 'typescript' | 'python';
+  outputLanguage?: 'typescript' | 'python' | 'go';
   
   // Naming conventions
   naming?: {

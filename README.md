@@ -27,7 +27,7 @@
 
 ---
 
-**GitHub to MCP** is a code generator that turns any GitHub repository or OpenAPI spec into a working Model Context Protocol (MCP) server, extracting tools from OpenAPI and GraphQL specs, source code and READMEs, and emitting a runnable TypeScript or Python server. Run it from the [web app](https://github-to-mcp.modelcontextprotocol.name), the `github-to-mcp` CLI, the library, or as an MCP server inside your AI assistant:
+**GitHub to MCP** is a code generator that turns any GitHub repository or OpenAPI spec into a working Model Context Protocol (MCP) server, extracting tools from OpenAPI and GraphQL specs, source code and READMEs, and emitting a runnable TypeScript, Python or Go server. Run it from the [web app](https://github-to-mcp.modelcontextprotocol.name), the `github-to-mcp` CLI, the library, or as an MCP server inside your AI assistant:
 
 ```bash
 npx -y @nirholas/github-to-mcp https://github.com/stripe/stripe-node   # CLI: writes ./mcp-tools
@@ -76,7 +76,7 @@ The generated MCP servers provide tools that AI assistants can invoke to read fi
 ┌─────────────────────────────────────────────────────────────┐
 │  1. Fetch & Classify  →  Detect repo type (API/CLI/Lib)     │
 │  2. Extract Tools     →  OpenAPI, GraphQL, Code, README     │
-│  3. Generate Server   →  TypeScript or Python MCP server    │
+│  3. Generate Server   →  TypeScript, Python or Go server    │
 │  4. Bundle Output     →  Complete package with dependencies │
 └─────────────────────────────────────────────────────────────┘
                               ↓
@@ -188,7 +188,7 @@ await result.save('./my-mcp-server');
 ### ⚡ Code Generation
 
 - A runnable MCP server (`index.ts`, `package.json` and a generated `README.md`)
-- Python output as a single `server.py`
+- Python output (`server.py`, `requirements.txt`) and Go output (`main.go`, `go.mod`), each with a generated `README.md`
 - Four universal tools in every server so any repository can be explored
 - `github-to-mcp install <url>` writes the server into Claude Desktop, Cursor or Roo Code config files
 
@@ -255,8 +255,9 @@ npx -y @nirholas/github-to-mcp https://github.com/owner/repo
 # Specify output directory
 npx -y @nirholas/github-to-mcp https://github.com/owner/repo --dir ./my-mcp-server
 
-# Generate Python instead of TypeScript (or json for the raw tool list)
+# Generate Python or Go instead of TypeScript (or json for the raw tool list)
 npx -y @nirholas/github-to-mcp https://github.com/owner/repo --output python
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --output go
 
 # Include only specific extraction sources
 npx -y @nirholas/github-to-mcp https://github.com/owner/repo --sources openapi,readme
@@ -316,7 +317,7 @@ interface GithubToMcpOptions {
 
   // Output language used by result.generate()
   // Default: 'typescript'
-  outputLanguage?: 'typescript' | 'python';
+  outputLanguage?: 'typescript' | 'python' | 'go';
 
   // Follow documentation links and how deep to go
   followDocs?: boolean;
@@ -427,7 +428,7 @@ If the repository is already an MCP server:
 
 After tools are extracted, the generator produces:
 
-1. A main server file implementing the MCP protocol over stdio (`index.ts`, or `server.py` for Python)
+1. A main server file implementing the MCP protocol over stdio (`index.ts`, `server.py` for Python or `main.go` for Go)
 2. A handler for each extracted tool, with its input schema
 3. A `package.json` that depends on `@modelcontextprotocol/sdk` (TypeScript output)
 4. A generated `README.md` listing the tools
@@ -578,7 +579,7 @@ Add the generated server to your Claude Desktop configuration:
 }
 ```
 
-Run `npm install` once in the generated directory first. Node 22.18 or newer runs the generated TypeScript file directly. Python output is a `server.py` file: use `"command": "python"` and install the `mcp` and `httpx` packages.
+Run `npm install` once in the generated directory first. Node 22.18 or newer runs the generated TypeScript file directly. Python output is a `server.py` file: use `"command": "python"` and install the packages in `requirements.txt`. Go output is a module: run `go mod tidy && go build` in it and point `"command"` at the binary.
 
 > ⚠️ Restart Claude Desktop after modifying the configuration.
 
@@ -687,6 +688,7 @@ github-to-mcp/
 │   │       ├── graphql-extractor.ts   # GraphQL schema parsing
 │   │       ├── mcp-introspector.ts    # Existing MCP server detection
 │   │       ├── python-generator.ts    # Python output generation
+│   │       ├── go-generator.ts        # Go output generation (runtimes in go-handlers.ts)
 │   │       ├── extractors/            # Go, Java and Rust extractors
 │   │       └── types.ts               # Type definitions
 │   │
@@ -882,7 +884,11 @@ The default output is a TypeScript MCP server using the official `@modelcontextp
 
 ### Python Server
 
-`--output python` writes a single `server.py` that uses the MCP Python SDK (`mcp.server.Server` with `@server.list_tools()` and `@server.call_tool()` handlers, served over stdio). It needs the `mcp` and `httpx` Python packages.
+`--output python` writes `server.py`, `requirements.txt` and `README.md`. The server uses the MCP Python SDK (`mcp.server.Server` with `@server.list_tools()` and `@server.call_tool()` handlers, served over stdio) and needs the `mcp` and `httpx` packages.
+
+### Go Server
+
+`--output go` writes `main.go`, `go.mod` and `README.md`. The server uses [mark3labs/mcp-go](https://github.com/mark3labs/mcp-go) over stdio and needs Go 1.23 or newer. Run `go mod tidy && go build` in the directory first (`go mod tidy` fetches the dependencies and writes `go.sum`). Every tool the TypeScript server can run is in the Go server too, with the same behaviour: the GitHub tools (reading `GITHUB_TOKEN`), the OpenAPI and README requests (path, query and header parameters, JSON, form and multipart bodies, credentials from the environment, `API_BASE_URL`) and the GraphQL operations (`GRAPHQL_ENDPOINT`, `GRAPHQL_TOKEN`). The test suite compiles a Go server that mixes all three and calls it over stdio against a local HTTP server.
 
 ### JSON tool list
 
@@ -929,11 +935,10 @@ Provide a `GITHUB_TOKEN` to increase rate limits.
 <summary><strong>🌍 Language Support</strong></summary>
 
 - TypeScript output is the most mature
-- Python output is functional but may require minor edits
+- Python and Go output run the same tools as the TypeScript server; the Go server needs `go mod tidy` before it builds
 - Only `.ts`, `.js` and `.py` source files are scanned for tools
 - Tools extracted from OpenAPI specs make the HTTP request the operation describes (method, path, query and header parameters, and a JSON, URL-encoded form or multipart body, JSON preferred when the operation offers several). They call the server named by the operation, its path or the document (the first absolute URL, with variable defaults filled in), or the host in `API_BASE_URL`, and read credentials from environment variables such as `<SCHEME>_TOKEN`. Webhooks are skipped. A binary multipart field takes the file content as text.
 - Tools found in READMEs are registered when the README shows a curl, fetch or axios request, and use the same request code. Tool names and function calls found in a README, and methods found in source code, have no request to make: they are skipped and reported ("N tools found, M skipped: no callable implementation"), never registered with a handler that fails or echoes
-- The Go output (`GoGenerator`) writes handlers for the GitHub tools and GraphQL operations only, and leaves HTTP tools out
 
 </details>
 
@@ -1012,7 +1017,7 @@ When reporting issues, please include:
 ## ❓ FAQ
 
 ### What is GitHub to MCP?
-A code generator that converts a GitHub repository or an OpenAPI spec into an MCP server. It classifies the repository, extracts tools from OpenAPI/Swagger specs, GraphQL schemas, source code and the README, and writes a TypeScript or Python server plus client configuration.
+A code generator that converts a GitHub repository or an OpenAPI spec into an MCP server. It classifies the repository, extracts tools from OpenAPI/Swagger specs, GraphQL schemas, source code and the README, and writes a TypeScript, Python or Go server plus client configuration.
 
 ### How do I use it from Claude, Cursor or another AI assistant?
 Add `npx -y @nirholas/github-to-mcp-server` as a stdio MCP server (config above). Then ask, for example, "Convert the fastapi/fastapi repo into an MCP server" and the assistant calls `convert_repo`. A hosted Streamable HTTP endpoint with two read-only tools is also available at `https://modelcontextprotocol.name/mcp/github-to-mcp`.
@@ -1021,7 +1026,7 @@ Add `npx -y @nirholas/github-to-mcp-server` as a stdio MCP server (config above)
 No for public repositories. Without `GITHUB_TOKEN` the GitHub API allows 60 requests per hour; with a token it allows 5,000 and private repositories become readable.
 
 ### Which languages can the generated server be written in?
-TypeScript (default) or Python with the CLI's `--output python`.
+TypeScript (default), Python (`--output python`) or Go (`--output go`).
 
 ### Which repositories can it read?
 Public GitHub repositories, and private ones when a token is set. Specs and source code in many languages are analyzed; see [Supported Input Formats](#-supported-input-formats).

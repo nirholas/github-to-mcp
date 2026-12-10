@@ -42,27 +42,15 @@ function detailFor(tool: ExtractedTool): string {
 /**
  * Split tools into those the server registers and those it cannot run.
  * Do this before removing duplicates, so that a tool nobody can call never hides a duplicate that can be.
- *
- * @param supports Narrows the callable set further, for an output language that cannot run every kind of tool
  */
-export function partitionCallable(
-  tools: ExtractedTool[],
-  supports: (tool: ExtractedTool) => boolean = () => true
-): { callable: ExtractedTool[]; skipped: SkippedTool[] } {
+export function partitionCallable(tools: ExtractedTool[]): { callable: ExtractedTool[]; skipped: SkippedTool[] } {
   const callable: ExtractedTool[] = [];
   const skipped: SkippedTool[] = [];
   for (const tool of tools) {
-    if (isCallable(tool) && supports(tool)) {
+    if (isCallable(tool)) {
       callable.push(tool);
     } else {
-      skipped.push({
-        name: tool.name,
-        source: tool.source.type,
-        reason: SKIP_REASON,
-        detail: isCallable(tool)
-          ? `${tool.name} is ${tool.graphql ? 'a GraphQL' : 'an HTTP'} operation, which the selected output language does not implement.`
-          : detailFor(tool),
-      });
+      skipped.push({ name: tool.name, source: tool.source.type, reason: SKIP_REASON, detail: detailFor(tool) });
     }
   }
   return { callable, skipped };
@@ -112,10 +100,9 @@ export function reconcileSkipped(skipped: SkippedTool[], registered: ExtractedTo
  */
 export function selectTools(
   tools: ExtractedTool[],
-  dedupe: (tools: ExtractedTool[]) => ExtractedTool[],
-  supports?: (tool: ExtractedTool) => boolean
+  dedupe: (tools: ExtractedTool[]) => ExtractedTool[]
 ): { tools: ExtractedTool[]; skipped: SkippedTool[] } {
-  const { callable, skipped } = partitionCallable(tools, supports);
+  const { callable, skipped } = partitionCallable(tools);
   const unique = dedupe(callable);
   return { tools: unique, skipped: reconcileSkipped(skipped, unique) };
 }
