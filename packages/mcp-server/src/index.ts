@@ -663,7 +663,9 @@ function getToolTemplate(args: {
   const params = args.parameters || [];
   
   if (args.language === 'python') {
-    const pythonParams = params.map(p => {
+    // Python needs the parameters without a default first
+    const pythonOrder = [...params.filter(p => p.required), ...params.filter(p => !p.required)];
+    const pythonParams = pythonOrder.map(p => {
       const pythonType = {
         string: 'str',
         number: 'float',
@@ -673,7 +675,7 @@ function getToolTemplate(args: {
         object: 'dict',
       }[p.type] || 'Any';
       return `    ${p.name}: ${pythonType}${p.required ? '' : ' = None'}`;
-    }).join('\n');
+    }).join(',\n');
 
     const docParams = params.map(p => 
       `        ${p.name}: ${p.description || 'No description'}`
@@ -684,6 +686,9 @@ function getToolTemplate(args: {
       text: `# Python MCP Tool Template
 
 \`\`\`python
+import json
+from typing import Any
+
 from mcp.server import Server
 from mcp.types import Tool, TextContent
 import mcp.server.stdio
@@ -727,9 +732,9 @@ ${docParams || '        None'}
     Returns:
         Tool execution result
     """
-    # TODO: Implement tool logic
-    result = f"Executed ${args.tool_name}"
-    
+    # Replace this with your tool's logic. It currently returns the arguments it received.
+    result = json.dumps({${params.map(p => `"${p.name}": ${p.name}`).join(', ')}}, indent=2)
+
     return [TextContent(type="text", text=result)]
 
 async def main():
@@ -796,9 +801,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   if (name === '${args.tool_name}') {
     const { ${params.map(p => p.name).join(', ')} } = args as { ${tsParams || 'never?: never' } };
     
-    // TODO: Implement tool logic
-    const result = \`Executed ${args.tool_name}\`;
-    
+    // Replace this with your tool's logic. It currently returns the arguments it received.
+    const result = JSON.stringify({ ${params.map(p => p.name).join(', ')} }, null, 2);
+
     return {
       content: [{ type: 'text', text: result }],
     };

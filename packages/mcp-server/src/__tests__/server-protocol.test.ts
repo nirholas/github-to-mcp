@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -56,5 +57,44 @@ describe('github-to-mcp MCP server over the protocol', () => {
   it('convert_openapi_to_mcp reports a readable error for a document that is not a spec', async () => {
     const text = await callText('convert_openapi_to_mcp', { spec: 'just some prose' });
     expect(text.toLowerCase()).toContain('error');
+  });
+  describe('get_tool_template', () => {
+    const parameters = [
+      { name: 'city', type: 'string', description: 'City to look up' },
+      { name: 'days', type: 'integer', required: true },
+    ];
+
+    function codeBlock(text: string): string {
+      const match = text.match(/```(?:python|typescript)\n([\s\S]*?)```/);
+      expect(match).not.toBeNull();
+      return match![1];
+    }
+
+    it('leaves no TODO and no placeholder echo in the TypeScript template', async () => {
+      const code = codeBlock(
+        await callText('get_tool_template', { tool_name: 'forecast', description: 'Get a forecast', parameters })
+      );
+      expect(code).not.toMatch(/TODO|Executed/);
+      expect(code).toContain('JSON.stringify({ city, days }, null, 2)');
+    });
+
+    it('writes a Python template that compiles, with a handler that returns its arguments', async () => {
+      const code = codeBlock(
+        await callText('get_tool_template', {
+          tool_name: 'forecast',
+          description: 'Get a forecast',
+          language: 'python',
+          parameters,
+        })
+      );
+      expect(code).not.toMatch(/TODO|Executed/);
+      expect(code).toContain('json.dumps({"city": city, "days": days}, indent=2)');
+      const compiled = spawnSync('python3', ['-I', '-c', 'import sys; compile(sys.stdin.read(), "template.py", "exec")'], {
+        input: code,
+        encoding: 'utf8',
+      });
+      expect(compiled.stderr).toBe('');
+      expect(compiled.status).toBe(0);
+    });
   });
 });
