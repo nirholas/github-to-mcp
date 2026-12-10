@@ -8,6 +8,7 @@ import * as vscode from 'vscode';
 import { StorageService, ConversionResult } from '../utils/storage';
 import { HistoryProvider } from '../views/historyProvider';
 import { performConversion } from '../commands/convertFromUrl';
+import { getNonce } from '../utils/nonce';
 // Inline style functions to avoid module resolution issues
 function getWebviewStyles(): string {
   return `
@@ -286,18 +287,6 @@ function getConversionPanelHtml(webview: vscode.Webview, storage: StorageService
   <script nonce="${nonce}">${getWebviewScript()}</script>
 </body>
 </html>`;
-}
-
-/**
- * Generate a nonce for script security
- */
-function getNonce(): string {
-  let text = '';
-  const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  for (let i = 0; i < 32; i++) {
-    text += possible.charAt(Math.floor(Math.random() * possible.length));
-  }
-  return text;
 }
 
 /**

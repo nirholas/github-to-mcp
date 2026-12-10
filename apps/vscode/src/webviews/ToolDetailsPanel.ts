@@ -6,6 +6,7 @@
 
 import * as vscode from 'vscode';
 import { ConversionResult } from '../utils/storage';
+import { getNonce } from '../utils/nonce';
 // Inline style function to avoid module resolution issues
 function getWebviewStyles(): string {
   return `
@@ -409,18 +410,6 @@ async function copyToolDefinition(tool: Tool): Promise<void> {
 async function copyParameters(params: Record<string, unknown>): Promise<void> {
   await vscode.env.clipboard.writeText(JSON.stringify(params, null, 2));
   vscode.window.showInformationMessage('Parameters copied to clipboard!');
-}
-
-/**
- * Generate a nonce for script security
- */
-function getNonce(): string {
-  let text = '';
-  const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  for (let i = 0; i < 32; i++) {
-    text += possible.charAt(Math.floor(Math.random() * possible.length));
-  }
-  return text;
 }
 
 /**
