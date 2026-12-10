@@ -5,7 +5,7 @@ description: Convert a GitHub repository into a generated MCP server (TypeScript
 
 # github-to-mcp
 
-The monorepo has a CLI (`packages/core`, bin `github-to-mcp`) and a stdio MCP server (`packages/mcp-server`, bin `github-to-mcp-server`). Neither is installable from npm: the package `@nirholas/github-to-mcp` on npm is a snapshot of the monorepo root with no bin. Build from a clone. Node 22 or newer and pnpm are required.
+The monorepo has a CLI (`packages/core`, bin `github-to-mcp`) and a stdio MCP server (`packages/mcp-server`, bin `github-to-mcp-server`). Both are on npm: `npx -y @nirholas/github-to-mcp <url>` and `npx -y @nirholas/github-to-mcp-server`. To work on them, build from a clone. Node 22.20 or newer and pnpm are required.
 
 ## Build
 

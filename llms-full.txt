@@ -6,13 +6,13 @@
 
 1. Fetches repository metadata and the README from the GitHub API.
 2. Classifies the repository (API SDK, CLI tool, library, documentation, MCP server and others).
-3. Extracts tools from the enabled sources: README (command and function patterns), OpenAPI/Swagger specs (JSON or YAML found in the repository), code (Python `@mcp.tool` style decorators, TypeScript server registrations and more), plus GraphQL, gRPC and MCP introspection when selected.
+3. Extracts tools from the enabled sources: README (command and function patterns), OpenAPI/Swagger specs (JSON or YAML found in the repository), code (Python `@mcp.tool` style decorators, TypeScript server registrations and more), plus GraphQL schemas, and MCP introspection when the repository is itself an MCP server.
 4. Adds four universal tools to every result: `get_readme`, `list_files`, `read_file`, `search_code`.
 5. Writes a TypeScript server (`index.ts`, `package.json`, `README.md`), a Python server (`server.py`) or a `tools.json` description.
 
-## Install and run (from source)
+## Install and run
 
-Requires Node.js 22.18 or newer and pnpm.
+Requires Node.js 22.20 or newer (or 24.5+). Run the published CLI with `npx -y @nirholas/github-to-mcp https://github.com/octocat/Hello-World`, or build it from source (needs pnpm):
 
 ```bash
 git clone https://github.com/nirholas/github-to-mcp.git
@@ -23,7 +23,7 @@ node packages/core/dist/cli.mjs https://github.com/octocat/Hello-World
 cd mcp-tools/Hello-World && npm install && npm start
 ```
 
-The published npm package `@nirholas/github-to-mcp` (1.0.1 at the time of writing) does not contain the CLI binary, so `npx @nirholas/github-to-mcp` does not work yet. Build from source.
+The MCP server is published as `@nirholas/github-to-mcp-server` (`npx -y @nirholas/github-to-mcp-server`).
 
 ## CLI
 

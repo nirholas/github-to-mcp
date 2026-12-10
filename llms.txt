@@ -2,7 +2,7 @@
 
 > GitHub to MCP generates a Model Context Protocol (MCP) server from a GitHub repository. It extracts tools from OpenAPI specs, GraphQL schemas, source code and READMEs, always adds four universal tools (get_readme, list_files, read_file, search_code), and writes a TypeScript, Python or JSON result. It also converts OpenAPI, AsyncAPI, GraphQL, gRPC, Postman, Insomnia and HAR specs into MCP tool definitions. TypeScript, pnpm monorepo, Node.js 22.18 or newer.
 
-Quick start from a clone: `pnpm install`, build with `pnpm --filter @github-to-mcp/openapi-parser --filter @nirholas/github-to-mcp build`, then `node packages/core/dist/cli.mjs <github-url>`. The server is written to `./mcp-tools/<repo-name>/`; run it with `npm install && npm start`. Set `GITHUB_TOKEN` to raise the GitHub API limit from 60 to 5000 requests per hour. The published npm package `@nirholas/github-to-mcp` does not yet include the CLI binary, so build from source.
+Quick start: `npx -y @nirholas/github-to-mcp <github-url>` (Node.js 22.20+ or 24.5+). From a clone, `pnpm install`, build with `pnpm --filter @github-to-mcp/openapi-parser --filter @nirholas/github-to-mcp build`, then `node packages/core/dist/cli.mjs <github-url>`. The server is written to `./mcp-tools/<repo-name>/`; run it with `npm install && npm start`. Set `GITHUB_TOKEN` to raise the GitHub API limit from 60 to 5000 requests per hour.
 
 ## Start here
 
