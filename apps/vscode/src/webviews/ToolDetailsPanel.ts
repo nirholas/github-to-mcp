@@ -1,5 +1,5 @@
 /**
- * @fileoverview Webview panel for showing tool details with test capability
+ * @fileoverview Webview panel for showing a tool's definition and parameters
  * @copyright Copyright (c) 2024-2026 nirholas
  * @license MIT
  */
@@ -36,6 +36,7 @@ function getWebviewStyles(): string {
 }
 
 let currentPanel: vscode.WebviewPanel | undefined;
+let currentTool: Tool | undefined;
 
 interface Tool {
   name: string;
@@ -65,6 +66,8 @@ export function showToolDetailsPanel(
     ? vscode.window.activeTextEditor.viewColumn
     : undefined;
 
+  currentTool = tool;
+
   // If panel exists, update content
   if (currentPanel) {
     currentPanel.title = `Tool: ${tool.name}`;
@@ -89,12 +92,10 @@ export function showToolDetailsPanel(
   currentPanel.webview.onDidReceiveMessage(
     async (message: { command: string; params?: Record<string, unknown> }) => {
       switch (message.command) {
-        case 'testTool':
-          await testTool(tool, message.params || {});
-          break;
-        
         case 'copyToolDef':
-          await copyToolDefinition(tool);
+          if (currentTool) {
+            await copyToolDefinition(currentTool);
+          }
           break;
         
         case 'copyParameters':
@@ -109,6 +110,7 @@ export function showToolDetailsPanel(
   currentPanel.onDidDispose(
     () => {
       currentPanel = undefined;
+      currentTool = undefined;
     },
     null,
     context.subscriptions
@@ -129,6 +131,7 @@ function getToolDetailsPanelHtml(tool: Tool, server: ConversionResult, webview: 
         const isRequired = requiredParams.includes(name);
         const type = schema.type || 'any';
         const hasEnum = schema.enum && schema.enum.length > 0;
+        const defaultAttr = schema.default !== undefined ? `value="${escapeHtml(String(schema.default))}"` : '';
 
         return `
           <div class="param-item ${isRequired ? 'required' : ''}">
@@ -142,7 +145,7 @@ function getToolDetailsPanelHtml(tool: Tool, server: ConversionResult, webview: 
               ${hasEnum 
                 ? `<select name="${escapeHtml(name)}" class="param-select">
                     <option value="">Select value...</option>
-                    ${schema.enum!.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('')}
+                    ${schema.enum!.map(v => `<option value="${escapeHtml(String(v))}">${escapeHtml(String(v))}</option>`).join('')}
                    </select>`
                 : type === 'boolean'
                   ? `<select name="${escapeHtml(name)}" class="param-select">
@@ -151,8 +154,8 @@ function getToolDetailsPanelHtml(tool: Tool, server: ConversionResult, webview: 
                       <option value="false">false</option>
                      </select>`
                   : type === 'number' || type === 'integer'
-                    ? `<input type="number" name="${escapeHtml(name)}" class="param-input-field" placeholder="Enter ${type}..." ${schema.default !== undefined ? `value="${schema.default}"` : ''}>`
-                    : `<input type="text" name="${escapeHtml(name)}" class="param-input-field" placeholder="Enter ${type}..." ${schema.default !== undefined ? `value="${schema.default}"` : ''}>`
+                    ? `<input type="number" name="${escapeHtml(name)}" class="param-input-field" placeholder="Enter ${escapeHtml(type)}..." ${defaultAttr}>`
+                    : `<input type="text" name="${escapeHtml(name)}" class="param-input-field" placeholder="Enter ${escapeHtml(type)}..." ${defaultAttr}>`
               }
             </div>
           </div>
@@ -264,22 +267,6 @@ function getToolDetailsPanelHtml(tool: Tool, server: ConversionResult, webview: 
       padding-top: 20px;
       border-top: 1px solid var(--vscode-panel-border);
     }
-    
-    .output-section {
-      margin-top: 20px;
-    }
-    
-    .output-box {
-      padding: 12px;
-      background: var(--vscode-terminal-background);
-      border-radius: 6px;
-      font-family: var(--vscode-editor-font-family);
-      font-size: 12px;
-      white-space: pre-wrap;
-      overflow-x: auto;
-      max-height: 200px;
-      overflow-y: auto;
-    }
   </style>
 </head>
 <body>
@@ -299,20 +286,12 @@ function getToolDetailsPanelHtml(tool: Tool, server: ConversionResult, webview: 
     </div>
     
     <div class="actions">
-      <button id="test-btn" class="primary-btn">
-        Test Tool
-      </button>
-      <button id="copy-def-btn" class="secondary-btn">
+      <button id="copy-def-btn" class="primary-btn">
         Copy Definition
       </button>
       <button id="copy-params-btn" class="secondary-btn">
         Copy Parameters
       </button>
-    </div>
-    
-    <div class="output-section" id="output-section" style="display: none;">
-      <div class="section-title">Test Output</div>
-      <div class="output-box" id="output-box"></div>
     </div>
   </div>
 
@@ -346,15 +325,6 @@ function getToolDetailsPanelHtml(tool: Tool, server: ConversionResult, webview: 
       return params;
     }
     
-    document.getElementById('test-btn').addEventListener('click', () => {
-      const params = getParameters();
-      vscode.postMessage({ command: 'testTool', params });
-      
-      // Show output section
-      document.getElementById('output-section').style.display = 'block';
-      document.getElementById('output-box').textContent = 'Testing tool...';
-    });
-    
     document.getElementById('copy-def-btn').addEventListener('click', () => {
       vscode.postMessage({ command: 'copyToolDef' });
     });
@@ -366,28 +336,6 @@ function getToolDetailsPanelHtml(tool: Tool, server: ConversionResult, webview: 
   </script>
 </body>
 </html>`;
-}
-
-/**
- * Test a tool with given parameters
- */
-async function testTool(tool: Tool, params: Record<string, unknown>): Promise<void> {
-  // This is a placeholder - in a real implementation, this would
-  // actually run the tool against a live MCP server
-  vscode.window.showInformationMessage(
-    `Testing tool "${tool.name}" with parameters: ${JSON.stringify(params)}`,
-    'OK'
-  );
-  
-  // Show a notification about the test feature
-  vscode.window.showInformationMessage(
-    'Tool testing requires a running MCP server. Configure Claude Desktop first.',
-    'Configure'
-  ).then(selection => {
-    if (selection === 'Configure') {
-      vscode.commands.executeCommand('github-to-mcp.configureClaudeDesktop');
-    }
-  });
 }
 
 /**

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Command to browse public MCP server registry
+ * @fileoverview Command to pick one of a short built-in list of well-known repositories to convert
  * @copyright Copyright (c) 2024-2026 nirholas
  * @license MIT
  */
@@ -9,7 +9,7 @@ import { StorageService } from '../utils/storage';
 import { HistoryProvider } from '../views/historyProvider';
 import { performConversion } from './convertFromUrl';
 
-interface RegistryServer {
+interface ExampleRepo {
   name: string;
   description: string;
   repoUrl: string;
@@ -18,8 +18,9 @@ interface RegistryServer {
   author?: string;
 }
 
-// Built-in registry of popular MCP-compatible repositories
-const REGISTRY_SERVERS: RegistryServer[] = [
+// Well-known repositories to try the converter on. This is a fixed list shipped with the
+// extension, not a registry of MCP servers: each entry becomes an MCP server only when converted.
+const EXAMPLE_REPOS: ExampleRepo[] = [
   {
     name: 'Anthropic Claude Code',
     description: 'AI coding assistant from Anthropic',
@@ -93,7 +94,7 @@ const REGISTRY_SERVERS: RegistryServer[] = [
 ];
 
 /**
- * Browse and convert from public MCP server registry
+ * Pick an example repository and convert it
  */
 export async function browseRegistryCommand(
   storage: StorageService,
@@ -101,12 +102,12 @@ export async function browseRegistryCommand(
   extensionUri: vscode.Uri
 ): Promise<void> {
   // Group servers by category
-  const categories = [...new Set(REGISTRY_SERVERS.map(s => s.category))];
+  const categories = [...new Set(EXAMPLE_REPOS.map(s => s.category))];
 
   // First, let user pick a category or view all
   const categorySelection = await vscode.window.showQuickPick(
     [
-      { label: '$(list-flat) All Servers', value: 'all' },
+      { label: '$(list-flat) All Repositories', value: 'all' },
       { label: '$(search) Search by Name', value: 'search' },
       { label: '', kind: vscode.QuickPickItemKind.Separator },
       ...categories.map(cat => ({
@@ -116,7 +117,7 @@ export async function browseRegistryCommand(
     ],
     {
       placeHolder: 'Select a category or search',
-      title: 'MCP Server Registry'
+      title: 'Example Repositories'
     }
   );
 
@@ -124,7 +125,7 @@ export async function browseRegistryCommand(
     return;
   }
 
-  let serversToShow: RegistryServer[];
+  let serversToShow: ExampleRepo[];
 
   // Type guard - separator items don't have value property
   const selection = categorySelection as { label: string; value?: string };
@@ -133,7 +134,7 @@ export async function browseRegistryCommand(
   if (selectionValue === 'search') {
     // Search mode
     const searchQuery = await vscode.window.showInputBox({
-      prompt: 'Search for MCP servers',
+      prompt: 'Search the example repositories',
       placeHolder: 'Enter search term...'
     });
 
@@ -142,20 +143,20 @@ export async function browseRegistryCommand(
     }
 
     const query = searchQuery.toLowerCase();
-    serversToShow = REGISTRY_SERVERS.filter(
+    serversToShow = EXAMPLE_REPOS.filter(
       s => s.name.toLowerCase().includes(query) ||
            s.description.toLowerCase().includes(query) ||
            s.author?.toLowerCase().includes(query)
     );
 
     if (serversToShow.length === 0) {
-      vscode.window.showInformationMessage(`No servers found matching "${searchQuery}"`);
+      vscode.window.showInformationMessage(`No example repositories match "${searchQuery}"`);
       return;
     }
   } else if (selectionValue === 'all') {
-    serversToShow = REGISTRY_SERVERS;
+    serversToShow = EXAMPLE_REPOS;
   } else {
-    serversToShow = REGISTRY_SERVERS.filter(s => s.category === selectionValue);
+    serversToShow = EXAMPLE_REPOS.filter(s => s.category === selectionValue);
   }
 
   // Show servers in the selected category
@@ -164,14 +165,14 @@ export async function browseRegistryCommand(
     description: server.author || '',
     detail: server.description,
     server: server
-  } as vscode.QuickPickItem & { server: RegistryServer }));
+  } as vscode.QuickPickItem & { server: ExampleRepo }));
 
   const selectedServer = await vscode.window.showQuickPick(serverItems, {
-    placeHolder: 'Select a server to convert',
-    title: 'MCP Server Registry',
+    placeHolder: 'Select a repository to convert',
+    title: 'Example Repositories',
     matchOnDescription: true,
     matchOnDetail: true
-  }) as (vscode.QuickPickItem & { server: RegistryServer }) | undefined;
+  }) as (vscode.QuickPickItem & { server: ExampleRepo }) | undefined;
 
   if (!selectedServer) {
     return;
@@ -179,7 +180,7 @@ export async function browseRegistryCommand(
 
   // Show server details and confirm
   const action = await vscode.window.showInformationMessage(
-    `Convert ${selectedServer.server.name} to MCP server?`,
+    `Convert ${selectedServer.server.name} to an MCP server?`,
     { modal: true, detail: `${selectedServer.server.description}\n\nRepository: ${selectedServer.server.repoUrl}` },
     'Convert',
     'Open in Browser',
@@ -191,21 +192,4 @@ export async function browseRegistryCommand(
   } else if (action === 'Open in Browser') {
     vscode.env.openExternal(vscode.Uri.parse(selectedServer.server.repoUrl));
   }
-}
-
-/**
- * Fetch registry from remote source (for future implementation)
- */
-export async function fetchRemoteRegistry(): Promise<RegistryServer[]> {
-  // In the future, this could fetch from a remote registry API
-  // For now, return the built-in registry
-  return REGISTRY_SERVERS;
-}
-
-/**
- * Add a custom server to the local registry
- */
-export function addCustomServer(server: RegistryServer): void {
-  // This would persist to workspace state
-  REGISTRY_SERVERS.push(server);
 }

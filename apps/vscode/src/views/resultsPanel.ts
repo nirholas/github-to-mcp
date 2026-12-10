@@ -6,8 +6,10 @@
 
 import * as vscode from 'vscode';
 import { ConversionResult } from '../utils/storage';
+import { clientConfigJson, entryPathFor, getServerCode, serverDirName, PLACEHOLDER_DIR, ENTRY_FILE } from '../utils/server-files';
 
 let currentPanel: vscode.WebviewPanel | undefined;
+let currentResult: ConversionResult | undefined;
 
 /**
  * Show results in a webview panel
@@ -17,7 +19,10 @@ export function showResultsPanel(result: ConversionResult, _extensionUri: vscode
     ? vscode.window.activeTextEditor.viewColumn
     : undefined;
 
+  currentResult = result;
+
   if (currentPanel) {
+    currentPanel.title = `MCP: ${result.repoName}`;
     currentPanel.reveal(columnToShowIn);
     currentPanel.webview.html = getWebviewContent(result);
     return;
@@ -46,7 +51,9 @@ export function showResultsPanel(result: ConversionResult, _extensionUri: vscode
           }
           break;
         case 'openRepo':
-          vscode.env.openExternal(vscode.Uri.parse(result.repoUrl));
+          if (currentResult) {
+            vscode.env.openExternal(vscode.Uri.parse(currentResult.repoUrl));
+          }
           break;
       }
     }
@@ -54,6 +61,7 @@ export function showResultsPanel(result: ConversionResult, _extensionUri: vscode
 
   currentPanel.onDidDispose(() => {
     currentPanel = undefined;
+    currentResult = undefined;
   });
 }
 
@@ -74,10 +82,12 @@ function getWebviewContent(result: ConversionResult): string {
     ? Math.round(result.classification.confidence * 100)
     : 0;
 
-  const code = result.code || '// No code generated';
-  
-  // Extract server name once to avoid duplication
-  const serverName = result.repoName.split('/')[1] || result.repoName;
+  const code = getServerCode(result) ?? 'No server code was kept for this conversion. Convert the repository again to see it.';
+
+  const serverName = serverDirName(result.repoName);
+  const exported = result.exportDir !== undefined;
+  const configFor = (platform: 'claude' | 'cursor') =>
+    clientConfigJson(serverName, entryPathFor(result, 'typescript'), 'typescript', platform);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -210,12 +220,12 @@ function getWebviewContent(result: ConversionResult): string {
   </style>
 </head>
 <body>
-  <h1>📦 ${escapeHtml(result.repoName)}</h1>
+  <h1>${escapeHtml(result.repoName)}</h1>
   <p class="subtitle">Converted ${new Date(result.timestamp).toLocaleString()}</p>
   
   <div class="actions">
-    <button onclick="copyCode()">📋 Copy Code</button>
-    <button onclick="openRepo()">🔗 Open in GitHub</button>
+    <button onclick="copyCode()">Copy Code</button>
+    <button onclick="openRepo()">Open in GitHub</button>
   </div>
 
   <div class="tabs">
@@ -255,36 +265,22 @@ function getWebviewContent(result: ConversionResult): string {
   </div>
 
   <div id="code" class="tab-content">
-    <h3>Generated MCP Server Code</h3>
-    <button onclick="copyCode()" style="margin-bottom: 10px;">📋 Copy Code</button>
+    <h3>Generated MCP Server (${ENTRY_FILE.typescript})</h3>
+    <button onclick="copyCode()" style="margin-bottom: 10px;">Copy Code</button>
     <pre><code id="codeBlock">${escapeHtml(code)}</code></pre>
   </div>
 
   <div id="config" class="tab-content">
     <h3>MCP Configuration</h3>
-    <p>Add this to your Claude or Cursor config:</p>
-    
+    <p>${exported
+      ? `Exported to ${escapeHtml(result.exportDir as string)}. Add this to your MCP client config:`
+      : `Export the server files first (Export Server Files), then replace ${escapeHtml(PLACEHOLDER_DIR)} with the folder you exported to. The server runs on Node 22.18 or newer after npm install.`}</p>
+
     <h4>Claude Desktop</h4>
-    <pre><code>${escapeHtml(JSON.stringify({
-      mcpServers: {
-        [serverName]: {
-          command: 'node',
-          args: [`${serverName}-mcp/index.js`]
-        }
-      }
-    }, null, 2))}</code></pre>
-    
-    <h4>Cursor</h4>
-    <pre><code>${escapeHtml(JSON.stringify({
-      mcp: {
-        servers: {
-          [serverName]: {
-            command: 'node',
-            args: [`${serverName}-mcp/index.js`]
-          }
-        }
-      }
-    }, null, 2))}</code></pre>
+    <pre><code>${escapeHtml(configFor('claude'))}</code></pre>
+
+    <h4>Cursor (.cursor/mcp.json)</h4>
+    <pre><code>${escapeHtml(configFor('cursor'))}</code></pre>
   </div>
 
   <script>

@@ -76,14 +76,14 @@ export class StatusBarItem {
         detail: 'Convert the currently open GitHub repository'
       },
       {
-        label: '$(list-flat) Browse Registry',
-        description: 'Browse popular MCP servers',
-        detail: 'Choose from a curated list of repositories'
+        label: '$(list-flat) Browse Example Repositories',
+        description: 'Pick a repository to convert',
+        detail: 'Choose from a short built-in list of well-known repositories'
       },
       {
         label: '$(gear) Configure Claude Desktop',
-        description: 'Auto-configure your MCP servers',
-        detail: 'Add converted servers to Claude Desktop config'
+        description: 'Add converted servers to Claude Desktop',
+        detail: 'Writes the server files and adds them to the Claude Desktop config'
       },
       {
         label: '',
@@ -117,7 +117,7 @@ export class StatusBarItem {
       case '$(folder) Convert Current Repo':
         vscode.commands.executeCommand('github-to-mcp.convertCurrentRepo');
         break;
-      case '$(list-flat) Browse Registry':
+      case '$(list-flat) Browse Example Repositories':
         vscode.commands.executeCommand('github-to-mcp.browseRegistry');
         break;
       case '$(gear) Configure Claude Desktop':

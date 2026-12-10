@@ -7,7 +7,6 @@
 import * as vscode from 'vscode';
 
 // Commands
-import { convertCommand } from './commands/convert';
 import { validateCommand } from './commands/validate';
 import { convertFromUrlCommand, performConversion } from './commands/convertFromUrl';
 import { convertCurrentRepoCommand, isCurrentWorkspaceGitHubRepo, getCurrentWorkspaceGitHubUrl } from './commands/convertCurrentRepo';
@@ -28,7 +27,8 @@ import { showToolDetailsPanel } from './webviews/ToolDetailsPanel';
 
 // Utils
 import { StorageService, ConversionResult } from './utils/storage';
-import { generateMcpServerFiles } from './utils/file-generator';
+import { generateMcpServerFiles, configuredRuntime } from './utils/file-generator';
+import { clientConfigJson, entryPathFor, serverDirName, PLACEHOLDER_DIR, type ConfigPlatform } from './utils/server-files';
 
 let statusBarItem: StatusBarItem;
 let historyProvider: HistoryProvider;
@@ -70,6 +70,8 @@ export function activate(context: vscode.ExtensionContext): void {
   // Register commands
   registerAllCommands(context);
 
+  applyLogLevel();
+
   // Auto-detection
   const config = vscode.workspace.getConfiguration('github-to-mcp');
   if (config.get<boolean>('autoDetect')) {
@@ -79,8 +81,11 @@ export function activate(context: vscode.ExtensionContext): void {
   // Watch for configuration changes
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration(e => {
-      if (e.affectsConfiguration('github-to-mcp')) {
-        onConfigurationChanged();
+      if (e.affectsConfiguration('github-to-mcp.logLevel')) {
+        applyLogLevel();
+      }
+      if (e.affectsConfiguration('github-to-mcp.showToolParameters')) {
+        toolsProvider.refresh();
       }
     })
   );
@@ -128,18 +133,10 @@ function registerAllCommands(context: vscode.ExtensionContext): void {
       });
 
       if (url) {
-        statusBarItem.setLoading('Converting repository...');
         outputChannel.logConversionStart(url);
-        
-        try {
-          await convertCommand(url, storageService, historyProvider);
-          serversProvider.refresh();
-          toolsProvider.refresh();
-          statusBarItem.setSuccess('Conversion complete!');
-        } catch (error) {
-          statusBarItem.setError('Conversion failed');
-          outputChannel.error('Conversion failed', error as Error);
-        }
+        await runConversion('Converting repository...', () =>
+          performConversion(url, storageService, historyProvider, extensionUri)
+        );
       }
     })
   );
@@ -147,30 +144,18 @@ function registerAllCommands(context: vscode.ExtensionContext): void {
   // Convert from URL command
   context.subscriptions.push(
     vscode.commands.registerCommand('github-to-mcp.convertFromUrl', async () => {
-      statusBarItem.setLoading('Converting repository...');
-      try {
-        await convertFromUrlCommand(storageService, historyProvider, extensionUri);
-        serversProvider.refresh();
-        toolsProvider.refresh();
-        statusBarItem.setSuccess('Conversion complete!');
-      } catch (error) {
-        statusBarItem.setError('Conversion failed');
-      }
+      await runConversion('Converting repository...', () =>
+        convertFromUrlCommand(storageService, historyProvider, extensionUri)
+      );
     })
   );
 
   // Convert current repo command
   context.subscriptions.push(
     vscode.commands.registerCommand('github-to-mcp.convertCurrentRepo', async () => {
-      statusBarItem.setLoading('Converting current repository...');
-      try {
-        await convertCurrentRepoCommand(storageService, historyProvider, extensionUri);
-        serversProvider.refresh();
-        toolsProvider.refresh();
-        statusBarItem.setSuccess('Conversion complete!');
-      } catch (error) {
-        statusBarItem.setError('Conversion failed');
-      }
+      await runConversion('Converting current repository...', () =>
+        convertCurrentRepoCommand(storageService, historyProvider, extensionUri)
+      );
     })
   );
 
@@ -179,22 +164,16 @@ function registerAllCommands(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('github-to-mcp.convertFromClipboard', async () => {
       const clipboard = await vscode.env.clipboard.readText();
       if (clipboard.match(/^https?:\/\/github\.com\/[\w-]+\/[\w.-]+/)) {
-        statusBarItem.setLoading('Converting from clipboard...');
-        try {
-          await performConversion(clipboard, storageService, historyProvider, extensionUri);
-          serversProvider.refresh();
-          toolsProvider.refresh();
-          statusBarItem.setSuccess('Conversion complete!');
-        } catch (error) {
-          statusBarItem.setError('Conversion failed');
-        }
+        await runConversion('Converting from clipboard...', () =>
+          performConversion(clipboard, storageService, historyProvider, extensionUri)
+        );
       } else {
         vscode.window.showErrorMessage('Clipboard does not contain a valid GitHub URL');
       }
     })
   );
 
-  // Browse registry command
+  // Browse example repositories command
   context.subscriptions.push(
     vscode.commands.registerCommand('github-to-mcp.browseRegistry', async () => {
       await browseRegistryCommand(storageService, historyProvider, extensionUri);
@@ -228,15 +207,18 @@ function registerAllCommands(context: vscode.ExtensionContext): void {
         return;
       }
 
-      const platform = await vscode.window.showQuickPick(
-        ['Claude', 'Cursor', 'Raw JSON'],
-        { placeHolder: 'Select platform for MCP config' }
-      );
+      const platform = await vscode.window.showQuickPick(orderedPlatforms(), {
+        placeHolder: 'Select platform for MCP config'
+      });
 
       if (platform) {
-        const config = generateConfig(result, platform);
+        const config = generateConfig(result, platform.platform);
         await vscode.env.clipboard.writeText(config);
-        vscode.window.showInformationMessage(`MCP config for ${platform} copied to clipboard!`);
+        vscode.window.showInformationMessage(
+          result.exportDir
+            ? `MCP config for ${platform.label} copied to clipboard.`
+            : `MCP config for ${platform.label} copied. Export the server files first, then replace ${PLACEHOLDER_DIR} with the folder you exported to.`
+        );
       }
     })
   );
@@ -316,8 +298,10 @@ function registerAllCommands(context: vscode.ExtensionContext): void {
 
       try {
         const files = await generateMcpServerFiles(item);
+        storageService.updateConversion(item.id, { exportDir: files.serverDir });
+        serversProvider.refresh();
         vscode.window.showInformationMessage(
-          `Server files generated at ${files.serverFile}`,
+          `Server files written to ${files.serverDir}`,
           'Copy Config'
         ).then(selection => {
           if (selection === 'Copy Config') {
@@ -400,65 +384,71 @@ async function checkAndPromptAutoDetection(context: vscode.ExtensionContext): Pr
   );
 
   if (response === 'Yes') {
-    statusBarItem.setLoading('Converting repository...');
-    try {
-      await performConversion(githubUrl, storageService, historyProvider, context.extensionUri);
-      serversProvider.refresh();
-      toolsProvider.refresh();
-      statusBarItem.setSuccess('Conversion complete!');
-    } catch (error) {
-      statusBarItem.setError('Conversion failed');
-    }
+    await runConversion('Converting repository...', () =>
+      performConversion(githubUrl, storageService, historyProvider, context.extensionUri)
+    );
   } else if (response === "Don't ask again") {
     await context.globalState.update(dontAskKey, true);
   }
 }
 
 /**
- * Handle configuration changes
+ * Apply the `logLevel` setting to the output channel.
  */
-function onConfigurationChanged(): void {
-  const config = vscode.workspace.getConfiguration('github-to-mcp');
-  
-  // Update log level
-  const logLevel = config.get<'debug' | 'info' | 'warn' | 'error'>('logLevel', 'info');
+function applyLogLevel(): void {
+  const logLevel = vscode.workspace
+    .getConfiguration('github-to-mcp')
+    .get<'debug' | 'info' | 'warn' | 'error'>('logLevel', 'info');
   outputChannel.setLogLevel(logLevel);
   outputChannel.logConfigChange('logLevel', logLevel);
 }
 
 /**
- * Generate MCP config for different platforms
+ * Run a conversion with the status bar following it. The command reports the failure itself
+ * (an error notification), so a missing result only resets the status bar.
  */
-function generateConfig(result: ConversionResult, platform: string): string {
-  const serverName = result.repoName.replace('/', '-').toLowerCase();
-  const serverConfig = {
-    command: 'node',
-    args: [`~/.mcp-servers/${serverName}-mcp/index.js`]
-  };
-
-  switch (platform.toLowerCase()) {
-    case 'claude':
-      return JSON.stringify({
-        mcpServers: {
-          [serverName]: serverConfig
-        }
-      }, null, 2);
-
-    case 'cursor':
-      return JSON.stringify({
-        mcp: {
-          servers: {
-            [serverName]: serverConfig
-          }
-        }
-      }, null, 2);
-
-    case 'raw json':
-    default:
-      return JSON.stringify({
-        name: serverName,
-        tools: result.toolCount,
-        ...serverConfig
-      }, null, 2);
+async function runConversion(
+  loadingText: string,
+  convert: () => Promise<ConversionResult | undefined>
+): Promise<void> {
+  statusBarItem.setLoading(loadingText);
+  try {
+    const result = await convert();
+    serversProvider.refresh();
+    toolsProvider.refresh();
+    if (result) {
+      statusBarItem.setSuccess(`Converted ${result.repoName}`);
+    } else {
+      statusBarItem.setError('Conversion did not finish');
+    }
+  } catch (error) {
+    statusBarItem.setError('Conversion failed');
+    outputChannel.error('Conversion failed', error as Error);
   }
+}
+
+const PLATFORMS: { label: string; platform: ConfigPlatform }[] = [
+  { label: 'Claude Desktop', platform: 'claude' },
+  { label: 'Cursor', platform: 'cursor' },
+  { label: 'Raw JSON', platform: 'json' }
+];
+
+/**
+ * The copy-config choices with the `defaultPlatform` setting first.
+ */
+function orderedPlatforms(): (vscode.QuickPickItem & { platform: ConfigPlatform })[] {
+  const preferred = vscode.workspace.getConfiguration('github-to-mcp').get<string>('defaultPlatform');
+  const preferredPlatform = PLATFORMS.find(p => p.platform === preferred)?.platform;
+  return [...PLATFORMS]
+    .sort((a, b) => Number(b.platform === preferredPlatform) - Number(a.platform === preferredPlatform))
+    .map(p => ({ ...p, description: p.platform === preferredPlatform ? 'default' : undefined }));
+}
+
+/**
+ * The MCP client config that starts a converted server. Uses the folder it was exported to,
+ * or a placeholder path to replace when it has not been exported.
+ */
+function generateConfig(result: ConversionResult, platform: ConfigPlatform): string {
+  const runtime = configuredRuntime();
+  return clientConfigJson(serverDirName(result.repoName), entryPathFor(result, runtime), runtime, platform);
 }

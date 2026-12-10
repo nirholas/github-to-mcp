@@ -5,7 +5,7 @@
  */
 
 import * as vscode from 'vscode';
-import { StorageService, ConversionResult } from '../utils/storage';
+import { StorageService } from '../utils/storage';
 import { HistoryProvider } from '../views/historyProvider';
 import { performConversion } from '../commands/convertFromUrl';
 import { getNonce } from '../utils/nonce';

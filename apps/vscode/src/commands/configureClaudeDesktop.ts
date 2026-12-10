@@ -8,6 +8,8 @@ import * as vscode from 'vscode';
 import * as os from 'os';
 import * as path from 'path';
 import { StorageService, ConversionResult } from '../utils/storage';
+import { writeServerFiles, chooseOutputDirectory, configuredRuntime } from '../utils/file-generator';
+import { launchCommand, serverDirName } from '../utils/server-files';
 
 interface ClaudeDesktopConfig {
   mcpServers?: Record<string, McpServerConfig>;
@@ -67,15 +69,22 @@ export async function configureClaudeDesktopCommand(
     return;
   }
 
-  // Check if config file exists
+  // A missing config is created. One that exists but cannot be parsed is left alone, because
+  // writing it back would delete whatever the user has in it.
   const configUri = vscode.Uri.file(configPath);
   let existingConfig: ClaudeDesktopConfig = {};
 
-  try {
-    const configContent = await vscode.workspace.fs.readFile(configUri);
-    existingConfig = JSON.parse(Buffer.from(configContent).toString('utf-8'));
-  } catch {
-    // Config doesn't exist yet, we'll create it
+  const existingText = await readIfExists(configUri);
+  if (existingText !== undefined && existingText.trim() !== '') {
+    try {
+      existingConfig = JSON.parse(existingText);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'invalid JSON';
+      vscode.window.showErrorMessage(
+        `Claude Desktop config at ${configPath} is not valid JSON (${reason}). Fix it, then run this command again. Nothing was changed.`
+      );
+      return;
+    }
   }
 
   // Initialize mcpServers if not present
@@ -84,7 +93,7 @@ export async function configureClaudeDesktopCommand(
   }
 
   // Ask user for output directory
-  const outputDir = await getOutputDirectory();
+  const outputDir = await chooseOutputDirectory('MCP servers');
   if (!outputDir) {
     return;
   }
@@ -95,17 +104,15 @@ export async function configureClaudeDesktopCommand(
 
   for (const item of selectedItems) {
     const result = item.result as ConversionResult;
-    const serverName = result.repoName.replace('/', '-').toLowerCase();
+    const serverName = serverDirName(result.repoName);
 
     try {
-      // Generate the server file
-      const serverPath = await generateMcpServerFile(result, outputDir);
+      // Write the files the core generator rendered, then point Claude Desktop at them
+      const runtime = configuredRuntime();
+      const written = await writeServerFiles(result, outputDir, runtime);
+      storage.updateConversion(result.id, { exportDir: written.serverDir });
 
-      // Add to config
-      existingConfig.mcpServers![serverName] = {
-        command: 'node',
-        args: [serverPath]
-      };
+      existingConfig.mcpServers![serverName] = launchCommand(runtime, written.serverFile);
 
       addedServers.push(serverName);
     } catch (error) {
@@ -128,7 +135,7 @@ export async function configureClaudeDesktopCommand(
 
     // Show results
     if (addedServers.length > 0) {
-      const message = `Added ${addedServers.length} MCP server(s) to Claude Desktop config`;
+      const message = `Added ${addedServers.length} MCP server(s) to Claude Desktop config. Each needs "npm install" (TypeScript, Node 22.18 or newer) or "pip install -r requirements.txt" (Python) in its folder first.`;
       const action = await vscode.window.showInformationMessage(
         message,
         'Open Config',
@@ -181,118 +188,16 @@ function getClaudeDesktopConfigPath(): string | null {
 }
 
 /**
- * Get output directory for MCP server files
+ * Read a file as text, or undefined when it does not exist.
  */
-async function getOutputDirectory(): Promise<string | null> {
-  const options = [
-    {
-      label: '$(home) User MCP Servers',
-      description: getDefaultMcpDirectory(),
-      value: getDefaultMcpDirectory()
-    },
-    {
-      label: '$(folder) Current Workspace',
-      description: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || 'No workspace open',
-      value: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
-    },
-    {
-      label: '$(folder-opened) Choose Custom Location...',
-      value: 'custom'
-    }
-  ];
-
-  const selection = await vscode.window.showQuickPick(options, {
-    placeHolder: 'Where should MCP server files be saved?',
-    title: 'Output Location'
-  });
-
-  if (!selection) {
-    return null;
-  }
-
-  if (selection.value === 'custom') {
-    const folders = await vscode.window.showOpenDialog({
-      canSelectFolders: true,
-      canSelectFiles: false,
-      canSelectMany: false,
-      title: 'Select output directory for MCP servers'
-    });
-
-    if (!folders || folders.length === 0) {
-      return null;
-    }
-
-    return folders[0].fsPath;
-  }
-
-  return selection.value || null;
-}
-
-/**
- * Get default MCP directory
- */
-function getDefaultMcpDirectory(): string {
-  const homeDir = os.homedir();
-  return path.join(homeDir, '.mcp-servers');
-}
-
-/**
- * Generate MCP server file from conversion result
- */
-async function generateMcpServerFile(result: ConversionResult, outputDir: string): Promise<string> {
-  if (!result.code) {
-    throw new Error('No generated code available');
-  }
-
-  const serverName = result.repoName.replace('/', '-').toLowerCase();
-  const serverDir = path.join(outputDir, serverName);
-  const serverFile = path.join(serverDir, 'index.js');
-
-  // Create server directory
-  await vscode.workspace.fs.createDirectory(vscode.Uri.file(serverDir));
-
-  // Write server file
-  await vscode.workspace.fs.writeFile(
-    vscode.Uri.file(serverFile),
-    Buffer.from(result.code, 'utf-8')
-  );
-
-  // Create package.json
-  const packageJson = {
-    name: `${serverName}-mcp`,
-    version: '1.0.0',
-    description: `MCP server generated from ${result.repoName}`,
-    main: 'index.js',
-    type: 'module',
-    dependencies: {
-      '@modelcontextprotocol/sdk': '^0.5.0'
-    }
-  };
-
-  await vscode.workspace.fs.writeFile(
-    vscode.Uri.file(path.join(serverDir, 'package.json')),
-    Buffer.from(JSON.stringify(packageJson, null, 2), 'utf-8')
-  );
-
-  return serverFile;
-}
-
-/**
- * Check if Claude Desktop is likely installed
- */
-export function isClaudeDesktopInstalled(): boolean {
-  const configPath = getClaudeDesktopConfigPath();
-  if (!configPath) {
-    return false;
-  }
-
-  // Check if the Claude directory exists
-  const claudeDir = path.dirname(configPath);
+async function readIfExists(uri: vscode.Uri): Promise<string | undefined> {
   try {
-    // This is a simple heuristic - the directory may exist even without full installation
-    return true;
-  } catch {
-    return false;
+    return Buffer.from(await vscode.workspace.fs.readFile(uri)).toString('utf-8');
+  } catch (error) {
+    if (error instanceof vscode.FileSystemError && error.code === 'FileNotFound') {
+      return undefined;
+    }
+    throw error;
   }
 }
 

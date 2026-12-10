@@ -5,24 +5,9 @@
  */
 
 import * as vscode from 'vscode';
+import type { ConversionResult } from './types';
 
-export interface ConversionResult {
-  id: string;
-  repoUrl: string;
-  repoName: string;
-  toolCount: number;
-  timestamp: string;
-  classification?: {
-    type: string;
-    confidence: number;
-    indicators: string[];
-  };
-  code?: string;
-  tools?: Array<{
-    name: string;
-    description: string;
-  }>;
-}
+export type { ConversionResult, ConversionTool, ServerRuntime } from './types';
 
 const HISTORY_KEY = 'github-to-mcp.history';
 
@@ -75,6 +60,20 @@ export class StorageService {
    */
   clearHistory(): void {
     this.context.globalState.update(HISTORY_KEY, []);
+  }
+
+  /**
+   * Change fields of a stored conversion (for example the folder it was exported to)
+   */
+  updateConversion(id: string, patch: Partial<ConversionResult>): ConversionResult | undefined {
+    const history = this.getHistory();
+    const index = history.findIndex(item => item.id === id);
+    if (index === -1) {
+      return undefined;
+    }
+    history[index] = { ...history[index], ...patch };
+    this.context.globalState.update(HISTORY_KEY, history);
+    return history[index];
   }
 
   /**

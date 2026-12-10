@@ -76,17 +76,7 @@ export class ToolsExplorerView implements vscode.TreeDataProvider<ToolExplorerIt
 
     if (element instanceof ToolItem) {
       // Show parameters under tool
-      const params = element.tool.parameters;
-      if (!params || typeof params !== 'object') {
-        return [];
-      }
-
-      const properties = (params as { properties?: Record<string, unknown> }).properties;
-      if (!properties) {
-        return [];
-      }
-
-      return Object.entries(properties).map(([name, schema]) => 
+      return Object.entries(parameterProperties(element.tool.parameters)).map(([name, schema]) =>
         new ParameterItem(name, schema as Record<string, unknown>)
       );
     }
@@ -225,6 +215,21 @@ class CategoryItem extends vscode.TreeItem {
 }
 
 /**
+ * The `showToolParameters` setting: whether tools expand to list their parameters.
+ */
+function showToolParameters(): boolean {
+  return vscode.workspace.getConfiguration('github-to-mcp').get<boolean>('showToolParameters', true);
+}
+
+/**
+ * The properties of a tool's JSON schema, or none.
+ */
+function parameterProperties(parameters: Record<string, unknown> | undefined): Record<string, unknown> {
+  const properties = (parameters as { properties?: Record<string, unknown> } | undefined)?.properties;
+  return properties && typeof properties === 'object' ? properties : {};
+}
+
+/**
  * Tool tree item
  */
 export class ToolItem extends vscode.TreeItem {
@@ -233,8 +238,10 @@ export class ToolItem extends vscode.TreeItem {
     public readonly server: ConversionResult
   ) {
     super(
-      tool.name, 
-      tool.parameters ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None
+      tool.name,
+      Object.keys(parameterProperties(tool.parameters)).length > 0 && showToolParameters()
+        ? vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.None
     );
     
     this.description = server.repoName.split('/')[1];

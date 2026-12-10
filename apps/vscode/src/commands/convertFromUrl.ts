@@ -8,6 +8,7 @@ import * as vscode from 'vscode';
 import { StorageService, ConversionResult } from '../utils/storage';
 import { HistoryProvider } from '../views/historyProvider';
 import { showResultsPanel } from '../views/resultsPanel';
+import { convertRepo, parseRepoName } from '../utils/convert-repo';
 
 /**
  * Prompt user for GitHub URL and convert to MCP server
@@ -16,7 +17,7 @@ export async function convertFromUrlCommand(
   storage: StorageService,
   historyProvider: HistoryProvider,
   extensionUri: vscode.Uri
-): Promise<void> {
+): Promise<ConversionResult | undefined> {
   // Get URL from user input
   const url = await vscode.window.showInputBox({
     prompt: 'Enter GitHub repository URL',
@@ -34,14 +35,16 @@ export async function convertFromUrlCommand(
   });
 
   if (!url) {
-    return;
+    return undefined;
   }
 
-  await performConversion(url, storage, historyProvider, extensionUri);
+  return performConversion(url, storage, historyProvider, extensionUri);
 }
 
 /**
- * Perform the actual conversion
+ * Convert a repository, keep the result in history and show it. Progress comes from the
+ * generator's own events; the notification has no percentage until the generator reports one.
+ * Returns undefined when the conversion failed or was cancelled.
  */
 export async function performConversion(
   url: string,
@@ -49,88 +52,73 @@ export async function performConversion(
   historyProvider: HistoryProvider,
   extensionUri: vscode.Uri
 ): Promise<ConversionResult | undefined> {
+  const repoName = parseRepoName(url);
+  if (!repoName) {
+    vscode.window.showErrorMessage('Failed to convert repository: not a GitHub repository URL.');
+    return undefined;
+  }
+
+  const githubToken =
+    vscode.workspace.getConfiguration('github-to-mcp').get<string>('githubToken') ||
+    process.env.GITHUB_TOKEN;
+
   return vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: 'Converting GitHub repository...',
+      title: `Converting ${repoName}`,
       cancellable: true
     },
     async (progress, token) => {
+      const abort = new AbortController();
+      token.onCancellationRequested(() => abort.abort());
+      let reported = 0;
+
       try {
-        // Parse URL to get owner/repo
-        const match = url.match(/github\.com\/([\w-]+)\/([\w.-]+)/);
-        if (!match) {
-          throw new Error('Invalid GitHub URL');
-        }
-
-        const [, owner, repo] = match;
-
-        if (token.isCancellationRequested) {
-          return undefined;
-        }
-
-        progress.report({ message: 'Fetching repository data...', increment: 10 });
-
-        // Import the core library dynamically to avoid bundling issues
-        const { generateFromGithub } = await import('@nirholas/github-to-mcp');
-
-        if (token.isCancellationRequested) {
-          return undefined;
-        }
-
-        progress.report({ message: 'Analyzing repository...', increment: 30 });
-
-        const result = await generateFromGithub(url, {
-          sources: ['readme', 'openapi', 'code']
+        const conversionResult = await convertRepo(url, {
+          githubToken,
+          signal: abort.signal,
+          onProgress: ({ message, percent }) => {
+            const increment = percent !== undefined && percent > reported ? percent - reported : undefined;
+            if (percent !== undefined) {
+              reported = Math.max(reported, percent);
+            }
+            progress.report({ message, increment });
+          }
         });
 
-        if (token.isCancellationRequested) {
-          return undefined;
-        }
-
-        progress.report({ message: 'Generating MCP server code...', increment: 40 });
-
-        const generatedCode = result.generate();
-
-        progress.report({ message: 'Finalizing...', increment: 20 });
-
-        // Create conversion result
-        const conversionResult: ConversionResult = {
-          id: Date.now().toString(),
-          repoUrl: url,
-          repoName: `${owner}/${repo}`,
-          toolCount: result.tools.length,
-          timestamp: new Date().toISOString(),
-          classification: result.classification,
-          code: generatedCode,
-          tools: result.tools.map((t: { name: string; description: string; parameters?: unknown }) => ({
-            name: t.name,
-            description: t.description,
-            parameters: t.parameters
-          }))
-        };
-
-        // Save to history
         storage.addToHistory(conversionResult);
         historyProvider.refresh();
-
-        // Show results panel
         showResultsPanel(conversionResult, extensionUri);
 
         vscode.window.showInformationMessage(
-          `Successfully converted ${owner}/${repo} - ${result.tools.length} tools found!`,
-          'View Details',
+          `Converted ${repoName}: ${conversionResult.toolCount} tools found.`,
+          'Export Server Files',
           'Copy Config'
         ).then((selection) => {
-          if (selection === 'Copy Config') {
-            vscode.commands.executeCommand('github-to-mcp.copyConfig');
+          if (selection === 'Export Server Files') {
+            vscode.commands.executeCommand('github-to-mcp.exportServer', conversionResult);
+          } else if (selection === 'Copy Config') {
+            vscode.commands.executeCommand('github-to-mcp.copyConfig', conversionResult);
           }
         });
 
         return conversionResult;
       } catch (error) {
+        if (abort.signal.aborted) {
+          return undefined;
+        }
         const message = error instanceof Error ? error.message : 'Unknown error';
-        vscode.window.showErrorMessage(`Failed to convert repository: ${message}`);
+        const rateLimited = /rate limit/i.test(message);
+        vscode.window
+          .showErrorMessage(
+            `Failed to convert repository: ${message}`,
+            ...(rateLimited ? ['Set GitHub Token'] : [])
+          )
+          .then((selection) => {
+            if (selection === 'Set GitHub Token') {
+              vscode.commands.executeCommand('workbench.action.openSettings', 'github-to-mcp.githubToken');
+            }
+          });
         return undefined;
       }
     }

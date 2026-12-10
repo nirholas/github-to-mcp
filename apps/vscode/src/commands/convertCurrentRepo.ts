@@ -5,7 +5,7 @@
  */
 
 import * as vscode from 'vscode';
-import { StorageService } from '../utils/storage';
+import { StorageService, ConversionResult } from '../utils/storage';
 import { HistoryProvider } from '../views/historyProvider';
 import { performConversion } from './convertFromUrl';
 
@@ -16,12 +16,12 @@ export async function convertCurrentRepoCommand(
   storage: StorageService,
   historyProvider: HistoryProvider,
   extensionUri: vscode.Uri
-): Promise<void> {
+): Promise<ConversionResult | undefined> {
   const workspaceFolders = vscode.workspace.workspaceFolders;
 
   if (!workspaceFolders || workspaceFolders.length === 0) {
     vscode.window.showWarningMessage('No workspace folder open. Please open a GitHub repository folder.');
-    return;
+    return undefined;
   }
 
   // Try to get the GitHub URL from git config
@@ -36,9 +36,9 @@ export async function convertCurrentRepoCommand(
     );
 
     if (response === 'Enter URL') {
-      vscode.commands.executeCommand('github-to-mcp.convertFromUrl');
+      return vscode.commands.executeCommand<ConversionResult | undefined>('github-to-mcp.convertFromUrl');
     }
-    return;
+    return undefined;
   }
 
   // Confirm with user
@@ -50,10 +50,10 @@ export async function convertCurrentRepoCommand(
   );
 
   if (confirm !== 'Yes') {
-    return;
+    return undefined;
   }
 
-  await performConversion(githubUrl, storage, historyProvider, extensionUri);
+  return performConversion(githubUrl, storage, historyProvider, extensionUri);
 }
 
 /**

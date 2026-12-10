@@ -54,7 +54,7 @@ export async function validateCommand(): Promise<void> {
 
         // Display results
         if (issues.length === 0) {
-          vscode.window.showInformationMessage('✓ MCP server validation passed!');
+          vscode.window.showInformationMessage('Structure check passed: the file has the MCP SDK import, a server, and tool handlers. This does not run the server.');
         } else {
           const channel = vscode.window.createOutputChannel('MCP Validation');
           channel.clear();

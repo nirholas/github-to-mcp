@@ -62,7 +62,7 @@
       },
       {
         "command": "github-to-mcp.browseRegistry",
-        "title": "GitHub to MCP: Browse Server Registry",
+        "title": "GitHub to MCP: Browse Example Repositories",
         "icon": "$(library)"
       },
       {
@@ -323,27 +323,21 @@
         "github-to-mcp.githubToken": {
           "type": "string",
           "default": "",
-          "description": "GitHub Personal Access Token for higher API rate limits"
+          "description": "GitHub personal access token used when converting. Raises the GitHub API rate limit and lets conversion read private repositories the token can see. Falls back to the GITHUB_TOKEN environment variable."
         },
         "github-to-mcp.defaultOutputDirectory": {
           "type": "string",
           "default": "",
-          "description": "Default directory for generated MCP server files"
+          "description": "Folder that Export Server Files and Configure Claude Desktop write server folders into. Leave empty to be asked each time. A leading ~ is the home directory."
         },
         "github-to-mcp.defaultRuntime": {
           "type": "string",
           "enum": [
-            "node",
             "typescript",
             "python"
           ],
-          "default": "node",
-          "description": "Default runtime for generated MCP servers"
-        },
-        "github-to-mcp.autoConfigureClaude": {
-          "type": "boolean",
-          "default": false,
-          "description": "Automatically add converted servers to Claude Desktop config"
+          "default": "typescript",
+          "description": "Language of the server files that Export Server Files writes and that copied configs start. TypeScript needs Node 22.18 or newer; Python needs the mcp package."
         },
         "github-to-mcp.showToolParameters": {
           "type": "boolean",
@@ -369,7 +363,7 @@
     "build": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
     "watch": "pnpm run build -- --watch",
     "lint": "eslint src",
-    "test": "vscode-test"
+    "test": "pnpm --dir ../.. exec vitest run tests/vscode-manifest.test.ts tests/vscode-server-files.test.ts"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
