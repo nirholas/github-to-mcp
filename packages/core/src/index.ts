@@ -305,7 +305,7 @@ export class GithubToMcpGenerator {
         },
         implementation: `async function list_files(args: { path?: string }) {
   const path = args.path || '';
-  const response = await githubFetch(\`https://api.github.com/repos/${owner}/${repo}/contents/\${path}\`);
+  const response = await githubFetch(\`https://api.github.com/repos/${owner}/${repo}/contents/\${githubPath(path)}\`);
   if (!response.ok) {
     if (response.status === 404) {
       return { content: [{ type: 'text', text: \`Directory not found: \${path || '/'}\` }] };
@@ -332,7 +332,7 @@ export class GithubToMcpGenerator {
           required: ['path']
         },
         implementation: `async function read_file(args: { path: string }) {
-  const response = await githubFetch(\`https://api.github.com/repos/${owner}/${repo}/contents/\${args.path}\`, 'application/vnd.github.raw');
+  const response = await githubFetch(\`https://api.github.com/repos/${owner}/${repo}/contents/\${githubPath(args.path)}\`, 'application/vnd.github.raw');
   if (!response.ok) {
     if (response.status === 404) {
       return { content: [{ type: 'text', text: \`File not found: \${args.path}. Use list_files to see available files.\` }] };
@@ -563,6 +563,11 @@ function githubFetch(url: string, accept = 'application/vnd.github+json'): Promi
     headers['Authorization'] = \`Bearer \${process.env.GITHUB_TOKEN}\`;
   }
   return fetch(url, { headers });
+}
+
+// A file path as it goes into a GitHub contents URL: each segment encoded, the slashes kept
+function githubPath(path: string): string {
+  return path.split('/').map(encodeURIComponent).join('/');
 }
 
 // Tool functions
