@@ -516,9 +516,9 @@ Requests shown in READMEs (`curl`, `fetch` and `axios` with a literal URL) becom
 
 ### 🔐 Environment Variables
 
-| Variable         | Description                                 | Required             |
-| ---------------- | ------------------------------------------- | -------------------- |
-| `GITHUB_TOKEN`   | GitHub personal access token for API access | No (but recommended) |
+| Variable       | Description                                 | Required             |
+| -------------- | ------------------------------------------- | -------------------- |
+| `GITHUB_TOKEN` | GitHub personal access token for API access | No (but recommended) |
 
 The CLI also accepts the token as `--token`, and the library as the `githubToken` option. Generated servers read `GITHUB_TOKEN` at runtime.
 
@@ -669,8 +669,7 @@ github-to-mcp/
 │   │   ├── 📂 app/                # Next.js App Router pages
 │   │   │   ├── 📂 api/            # API routes for conversion
 │   │   │   ├── 📂 convert/        # Conversion page
-│   │   │   ├── 📂 playground/     # Interactive playground
-│   │   │   └── 📂 dashboard/      # User dashboard
+│   │   │   └── 📂 playground/     # Interactive playground
 │   │   ├── 📂 components/         # React components
 │   │   ├── 📂 hooks/              # Custom React hooks
 │   │   ├── 📂 lib/                # Utility functions
@@ -737,11 +736,11 @@ github-to-mcp/
 
 ### Prerequisites
 
-| Requirement | Version       |
-| ----------- | ------------- |
+| Requirement | Version         |
+| ----------- | --------------- |
 | Node.js     | 22.20+ or 24.5+ |
-| pnpm        | 10.x or later |
-| Git         | 2.x or later  |
+| pnpm        | 10.x or later   |
+| Git         | 2.x or later    |
 
 ### Local Setup
 
@@ -851,20 +850,20 @@ Each extractor produces a list of `ExtractedTool` objects with a standardized sc
 
 ### API Specifications
 
-| Format       | Where the repository scan looks                                                         | Version Support    |
-| ------------ | --------------------------------------------------------------------------------------- | ------------------ |
-| **OpenAPI**  | `openapi.json/yaml/yml`, `swagger.json/yaml/yml` in the root, `api/`, `spec/`, `docs/`; `.well-known/openapi.json` | Swagger 2.0, 3.0.x, 3.1.x |
-| **GraphQL**  | `*.graphql` and `*.gql` files up to three directories deep                              | SDL schemas        |
+| Format      | Where the repository scan looks                                                                                    | Version Support           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| **OpenAPI** | `openapi.json/yaml/yml`, `swagger.json/yaml/yml` in the root, `api/`, `spec/`, `docs/`; `.well-known/openapi.json` | Swagger 2.0, 3.0.x, 3.1.x |
+| **GraphQL** | `*.graphql` and `*.gql` files up to three directories deep                                                         | SDL schemas               |
 
 The `@github-to-mcp/openapi-parser` package (and its `mcp-convert` CLI) additionally parses AsyncAPI, gRPC (`.proto`), Postman, Insomnia and HAR files into tool definitions. That parser is not part of the repository scan.
 
 ### Source Code Languages
 
-| Language                  | What is extracted                                                              |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| **TypeScript/JavaScript** | Typed methods with JSDoc descriptions (scanned in the repository scan)         |
-| **Python**                | `@mcp.tool`, `@server.tool` and `@app.tool` decorated functions (scanned)      |
-| **Go, Java, Kotlin, Rust**| Route extractors exist in `packages/core` (`GoExtractor`, `JavaExtractor`, `RustExtractor`) but the repository scan does not feed them files: the tools they find have no handler code a generated server could run |
+| Language                   | What is extracted                                                                                                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TypeScript/JavaScript**  | Typed methods with JSDoc descriptions (scanned in the repository scan)                                                                                                                                              |
+| **Python**                 | `@mcp.tool`, `@server.tool` and `@app.tool` decorated functions (scanned)                                                                                                                                           |
+| **Go, Java, Kotlin, Rust** | Route extractors exist in `packages/core` (`GoExtractor`, `JavaExtractor`, `RustExtractor`) but the repository scan does not feed them files: the tools they find have no handler code a generated server could run |
 
 The OpenAPI generator in `@github-to-mcp/openapi-parser` can also analyze Express, FastAPI/Flask and Next.js route files to build an OpenAPI document (the web app's `/api/generate-openapi` route).
 
@@ -876,11 +875,11 @@ The OpenAPI generator in `@github-to-mcp/openapi-parser` can also analyze Expres
 
 The default output is a TypeScript MCP server using the official `@modelcontextprotocol/sdk` package. `result.save(dir)` and the CLI write three files:
 
-| File           | Description                                                                 |
-| -------------- | --------------------------------------------------------------------------- |
-| `index.ts`     | The stdio MCP server: tool list, dispatch and one handler per tool          |
+| File           | Description                                                                            |
+| -------------- | -------------------------------------------------------------------------------------- |
+| `index.ts`     | The stdio MCP server: tool list, dispatch and one handler per tool                     |
 | `package.json` | Depends on `@modelcontextprotocol/sdk`, `npm start` runs `node index.ts` (Node 22.18+) |
-| `README.md`    | The generated tool list with install and run instructions                   |
+| `README.md`    | The generated tool list with install and run instructions                              |
 
 ### Python Server
 
@@ -1017,39 +1016,51 @@ When reporting issues, please include:
 ## ❓ FAQ
 
 ### What is GitHub to MCP?
+
 A code generator that converts a GitHub repository or an OpenAPI spec into an MCP server. It classifies the repository, extracts tools from OpenAPI/Swagger specs, GraphQL schemas, source code and the README, and writes a TypeScript, Python or Go server plus client configuration.
 
 ### How do I use it from Claude, Cursor or another AI assistant?
+
 Add `npx -y @nirholas/github-to-mcp-server` as a stdio MCP server (config above). Then ask, for example, "Convert the fastapi/fastapi repo into an MCP server" and the assistant calls `convert_repo`. A hosted Streamable HTTP endpoint with two read-only tools is also available at `https://modelcontextprotocol.name/mcp/github-to-mcp`.
 
 ### Do I need a GitHub token?
+
 No for public repositories. Without `GITHUB_TOKEN` the GitHub API allows 60 requests per hour; with a token it allows 5,000 and private repositories become readable.
 
 ### Which languages can the generated server be written in?
+
 TypeScript (default), Python (`--output python`) or Go (`--output go`).
 
 ### Which repositories can it read?
+
 Public GitHub repositories, and private ones when a token is set. Specs and source code in many languages are analyzed; see [Supported Input Formats](#-supported-input-formats).
 
 ### Which Node.js version does it need?
+
 Node.js 22.20+ or 24.5+.
 
 ### What license is it under?
+
 All rights reserved. See [LICENSE](LICENSE).
 
 ### Is it free? What does it cost?
+
 The web app at [github-to-mcp.modelcontextprotocol.name](https://github-to-mcp.modelcontextprotocol.name) shows no pricing and asks for no sign-in in this repository's code, and the CLI and library run locally. The source is not offered under an open-source license (see [License](#-license)).
 
 ### Does it use an LLM or an AI API key?
+
 No. Tool extraction is deterministic parsing of specs, source files and the README, so no model key is needed. A `GITHUB_TOKEN` is optional (see above). The `search_code` tool of a generated server needs a token because GitHub requires one for code search.
 
 ### Does it work with private repositories?
+
 Yes, with a GitHub token that can read the repository (`--token`, `GITHUB_TOKEN` or the `githubToken` option).
 
 ### How do I use a generated server in Claude Desktop, Cursor or VS Code?
+
 Run `npm install` in the generated folder, then add an entry that runs `node /absolute/path/index.ts`. See [Integrating with AI Assistants](#-integrating-with-ai-assistants) for each client's file and JSON shape, or run `npx -y @nirholas/github-to-mcp install <url> --dry-run` to preview an automatic install.
 
 ### How does it compare with the official GitHub MCP server?
+
 The official GitHub MCP server gives an assistant GitHub operations (issues, pull requests and so on) across your account. GitHub to MCP generates a separate server from the contents of one repository, so the assistant gets tools that mirror that repository's own API, functions and documentation.
 
 ---

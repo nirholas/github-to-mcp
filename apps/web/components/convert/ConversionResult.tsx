@@ -39,7 +39,6 @@ import InlinePlayground from './InlinePlayground';
 import { CodeBlock } from '@/components/ui/code-block';
 import ClaudeConfigExport from '@/components/ClaudeConfigExport';
 import ToolList from '@/components/ToolList';
-import { DeployButton } from '@/components/deploy';
 
 interface ConversionResultProps {
   result: ConversionResultType;
@@ -238,9 +237,6 @@ export default function ConversionResult({ result, onReset }: ConversionResultPr
               <RefreshCw className="w-4 h-4" />
               Convert Another
             </button>
-            
-            {/* Deploy to Cloud button */}
-            <DeployButton result={result} />
             
             {/* Download dropdown */}
             <div className="relative">

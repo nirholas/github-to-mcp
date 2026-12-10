@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, Terminal, Layers, BookOpen, Cloud, Zap, Sparkles } from 'lucide-react'
+import { Menu, X, Terminal, Layers, BookOpen, Zap, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { Logo } from './Logo'
 
@@ -11,7 +11,6 @@ const NAV_ITEMS = [
   { href: '/#features', label: 'Features', icon: Sparkles },
   { href: '/playground/v2', label: 'Playground', icon: Terminal, badge: 'v2' },
   { href: '/batch', label: 'Batch Convert', icon: Layers },
-  { href: '/dashboard', label: 'Dashboard', icon: Cloud },
 ]
 
 export default function Header() {
