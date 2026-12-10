@@ -23,7 +23,7 @@ import { z } from 'zod';
 import { realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { formatExtractedTools, repoOverview, renderGeneratedCode } from './formatters.js';
+import { formatExtractedTools, repoOverview, renderGeneratedCode, skippedNote } from './formatters.js';
 
 // Import new tools
 import {
@@ -385,7 +385,7 @@ async function listExtractedTools(args: {
 
 **Total Tools:** ${result.tools.length}
 **Sources Used:** ${result.sources.map(s => `${s.type} (${s.count} tools)`).join(', ')}
-
+${skippedNote(result)}
 ---
 
 ${toolsList}`,
@@ -830,7 +830,7 @@ function formatResultSummary(result: GenerationResult): string {
 - **Repository:** ${result.repo}
 - **Classification:** ${result.classification.type} (${(result.classification.confidence * 100).toFixed(0)}% confidence)
 - **Total Tools:** ${result.tools.length}
-
+${skippedNote(result)}
 ### Sources Breakdown
 ${result.sources.map(s => `- **${s.type}:** ${s.count} tools`).join('\n')}
 

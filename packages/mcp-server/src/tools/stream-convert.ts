@@ -7,7 +7,7 @@
 
 import { TextContent, Tool } from '@modelcontextprotocol/sdk/types.js';
 import { GithubToMcpGenerator, GenerationResult } from '@nirholas/github-to-mcp';
-import { renderGeneratedCode } from '../formatters.js';
+import { renderGeneratedCode, skippedNote } from '../formatters.js';
 
 /**
  * Progress event types
@@ -208,7 +208,7 @@ ${progressLog}## Summary
 - **Repository:** ${args.github_url}
 - **Language:** ${args.output_language || 'typescript'}
 - **Tools Extracted:** ${result.tools.length}
-- **Sources Used:** ${result.sources.map(s => s.type).join(', ')}
+${skippedNote(result)}- **Sources Used:** ${result.sources.map(s => s.type).join(', ')}
 
 ## Tools
 

@@ -32,6 +32,18 @@ ${params || '  None'}
     .join('\n---\n\n');
 }
 
+/**
+ * Tell the reader which tools were found but not registered, and why, so that a count of
+ * registered tools is never mistaken for a count of everything the repository describes.
+ * Empty when every tool found was registered.
+ */
+export function skippedNote(result: Pick<GenerationResult, 'tools' | 'skipped'>): string {
+  if (result.skipped.length === 0) return '';
+  const found = result.tools.length + result.skipped.length;
+  const lines = result.skipped.map(entry => `- \`${entry.name}\` (${entry.source}): ${entry.detail}`);
+  return `**Skipped:** ${result.skipped.length} of ${found} tools found, ${result.skipped[0].reason}\n${lines.join('\n')}\n`;
+}
+
 /** Repository facts shown by analyze_repo_structure. */
 export function repoOverview(result: GenerationResult) {
   return {
