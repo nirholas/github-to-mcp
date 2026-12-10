@@ -206,9 +206,40 @@ type Mutation {
 ]
 ```
 
+### From README Requests
+
+A `curl`, `fetch` or `axios` request with a literal URL becomes a tool whose handler makes that request:
+
+**Original README:**
+```bash
+curl -X POST https://api.acme.test/v1/widgets \
+  -H "Authorization: Bearer $ACME_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "sprocket", "size": 3}'
+```
+
+**Generated Tool:**
+```json
+{
+  "name": "post_v1_widgets",
+  "description": "Create a widget. Calls POST https://api.acme.test/v1/widgets.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": { "type": "string" },
+      "size": { "type": "integer" }
+    },
+    "required": ["name", "size"]
+  },
+  "source": "readme"
+}
+```
+
+The token is read from `ACME_TOKEN` when the tool runs; the example's value is never copied. Names in a tool list, function calls such as `client.widgets.list()` and requests that are only sketched (a URL in a variable, `-d @file`) show no request to make, so they are skipped (see below).
+
 ### From Python Code
 
-Functions with `@mcp.tool` decorators:
+Functions with `@mcp.tool` decorators are found and described as follows, but a function inside the repository cannot be called from the generated server, so it is reported as skipped rather than registered:
 
 **Original Python:**
 ```python
@@ -235,6 +266,14 @@ def analyze_text(text: str, language: str = "en") -> dict:
   },
   "source": "code"
 }
+```
+
+### Skipped Tools
+
+A generated server registers a tool only when its handler can run. A tool found with nothing executable behind it is left out and reported, in the CLI output, in `GenerationResult.skipped` and in the generated README:
+
+```
+Generated 6 tools from acme (11 tools found, 5 skipped: no callable implementation)
 ```
 
 ### From Existing MCP Servers

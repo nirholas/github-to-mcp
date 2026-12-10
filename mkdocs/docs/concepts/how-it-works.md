@@ -170,6 +170,14 @@ const apiRoutes = findApiRoutes(sourceFiles);
 const cliCommands = findCliCommands(sourceFiles);
 ```
 
+### README Requests
+
+A `curl`, `fetch` or `axios` request shown in the README, with a literal URL, becomes a tool that makes that request. Credentials in headers are read from environment variables, never copied.
+
+### Callable Tools Only
+
+After extraction, tools that have nothing a generated server can run are removed before duplicates are merged. These are names in a README list, function calls and methods in repository source, and Python decorators. Each is reported as skipped with the reason, for example `11 tools found, 5 skipped: no callable implementation`.
+
 ## Step 4: Generate Code
 
 The extracted tools are converted to working MCP server code:

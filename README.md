@@ -367,7 +367,7 @@ When an OpenAPI specification is found:
 2. Parse the specification (Swagger 2.0, OpenAPI 3.0 and 3.1) and extract each endpoint as a potential tool
 3. Convert path parameters, query parameters, and request bodies to tool input schemas
 4. Generate descriptions from operation summaries and descriptions
-5. Emit a handler for each tool that makes the HTTP request: path, query and header parameters, a JSON body, the base URL from `servers` (override with `API_BASE_URL`) and the credential from an environment variable (for example `SHOPKEY_TOKEN` for a scheme named `shopKey`)
+5. Emit a handler for each tool that makes the HTTP request: path, query and header parameters, a JSON, URL-encoded form or multipart body, the base URL from the operation's, path's or document's `servers` (override with `API_BASE_URL`) and the credential from an environment variable (for example `SHOPKEY_TOKEN` for a scheme named `shopKey`)
 
 </details>
 
@@ -389,12 +389,13 @@ When GraphQL schemas are found:
 
 The README is analyzed for:
 
-1. Code blocks showing CLI usage patterns
-2. API endpoint examples with curl or fetch
-3. Function call examples with parameters
-4. Installation and usage instructions
+1. API requests shown as `curl` commands or as `fetch` and `axios` calls with a literal URL
+2. Python `@mcp.tool` decorators
+3. "Available Tools" style lists, and function call examples such as `client.widgets.list({ limit: 5 })`
 
-Extracted examples become tools with inferred parameter schemas.
+A request becomes a tool only when the README shows the whole request: the method, a literal URL, and a body made of literal values. The tool takes the body fields, query parameters and `${id}` style path segments as its inputs, and its handler makes that request through the same code as OpenAPI tools. A token or key in a header is never copied: it is read from an environment variable (the one the example names, such as `$ACME_TOKEN` or `process.env.ACME_KEY`, otherwise `API_TOKEN`). A request that is only sketched (a URL held in a variable, a body read from a file with `-d @file`, an object with a spread) is left out.
+
+Tool names, function calls and decorators have no request the server can make. They are not registered; the run reports them as skipped.
 
 </details>
 
@@ -405,6 +406,8 @@ The generator scans `.ts`, `.js` and `.py` files up to two directory levels deep
 
 1. **Python**: Functions decorated with `@mcp.tool`, `@server.tool`, or `@app.tool`
 2. **TypeScript/JavaScript**: Typed methods, with descriptions taken from JSDoc comments
+
+These are found and counted, but a method in a repository's own source cannot be called from the generated server, so they are reported as skipped rather than registered.
 
 `packages/core` also exports `GoExtractor`, `JavaExtractor` and `RustExtractor` (Gin, Echo, Chi, Fiber, Gorilla Mux, Spring, JAX-RS, Micronaut, Actix-web, Axum, Rocket). They are available to library users, but the repository scan does not pass `.go`, `.java`, `.kt` or `.rs` files to them. The tools they find (routes and exported functions) have no handler code, so a generated server could not run them. Only `.ts`, `.js` and `.py` files are scanned.
 
@@ -428,6 +431,16 @@ After tools are extracted, the generator produces:
 2. A handler for each extracted tool, with its input schema
 3. A `package.json` that depends on `@modelcontextprotocol/sdk` (TypeScript output)
 4. A generated `README.md` listing the tools
+
+A generated server registers a tool only when its handler can run: an HTTP request (from an OpenAPI document or from a request shown in the README), one of the four GitHub tools, or a GraphQL operation. Any other tool found is **skipped** and reported, and listed under "Not included" in the generated README. The CLI prints, for example:
+
+```
+Generated 6 tools from acme (11 tools found, 5 skipped: no callable implementation)
+Skipped 5 (no callable implementation):
+  GetWidget [readme]: The README describes GetWidget but shows no HTTP request (a curl command, or fetch or axios with a URL) to make for it.
+```
+
+In the library, `GenerationResult.skipped` holds the same list (`name`, `source`, `reason`, `detail`).
 
 Review generated code before running it. Tools extracted from OpenAPI specs, READMEs and source code are inferred, so check them against the repository.
 
@@ -492,7 +505,7 @@ Becomes: `analyze_sentiment(text: string)` → "Analyze the sentiment of the giv
 
 #### From README Examples
 
-Code examples and tool lists documented in READMEs become tools with inferred parameters. The README extractor reads fenced JavaScript/TypeScript examples, Python `@mcp.tool` decorators and "Available Tools" style lists.
+Requests shown in READMEs (`curl`, `fetch` and `axios` with a literal URL) become tools whose handlers make that request. The README extractor also reads fenced JavaScript/TypeScript examples, Python `@mcp.tool` decorators and "Available Tools" style lists, but those name something to call without showing a request, so they are skipped and reported rather than registered.
 
 ---
 
@@ -914,8 +927,9 @@ Provide a `GITHUB_TOKEN` to increase rate limits.
 - TypeScript output is the most mature
 - Python output is functional but may require minor edits
 - Only `.ts`, `.js` and `.py` source files are scanned for tools
-- Tools extracted from OpenAPI specs make the HTTP request the operation describes (method, path, query and header parameters, JSON body). They call the server named in the spec, or the host in `API_BASE_URL`, and read credentials from environment variables such as `<SCHEME>_TOKEN`. Webhooks are skipped, and request bodies that are not JSON are not sent.
-- Tools inferred from READMEs and source code are drafts: their handlers call an `api` or `sdk` object that the generated server does not define, so wire in the real client before calling them
+- Tools extracted from OpenAPI specs make the HTTP request the operation describes (method, path, query and header parameters, and a JSON, URL-encoded form or multipart body, JSON preferred when the operation offers several). They call the server named by the operation, its path or the document (the first absolute URL, with variable defaults filled in), or the host in `API_BASE_URL`, and read credentials from environment variables such as `<SCHEME>_TOKEN`. Webhooks are skipped. A binary multipart field takes the file content as text.
+- Tools found in READMEs are registered when the README shows a curl, fetch or axios request, and use the same request code. Tool names and function calls found in a README, and methods found in source code, have no request to make: they are skipped and reported ("N tools found, M skipped: no callable implementation"), never registered with a handler that fails or echoes
+- The Go output (`GoGenerator`) writes handlers for the GitHub tools and GraphQL operations only, and leaves HTTP tools out
 
 </details>
 
