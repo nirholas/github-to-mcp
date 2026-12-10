@@ -133,7 +133,7 @@ Add a setup script to package.json:
 ```json
 {
   "scripts": {
-    "setup:mcp": "npx @nirholas/github-to-mcp https://github.com/owner/repo --dir ./mcp-server",
+    "setup:mcp": "npx -y @nirholas/github-to-mcp https://github.com/owner/repo --dir ./mcp-server",
     "mcp:start": "node ./mcp-server/server.mjs"
   }
 }
@@ -178,7 +178,7 @@ Add snippets for MCP generation:
 {
   "Generate MCP": {
     "prefix": "genmcp",
-    "body": ["npx @nirholas/github-to-mcp $1 --dir ./$2-mcp"],
+    "body": ["npx -y @nirholas/github-to-mcp $1 --dir ./$2-mcp"],
     "description": "Generate MCP server command"
   }
 }

@@ -24,7 +24,7 @@ https://github.com/stripe/stripe-node
 From a built clone of the repository (see [Installation](installation.md)):
 
 ```bash
-node packages/core/dist/cli.mjs https://github.com/stripe/stripe-node --dir ./stripe-mcp
+npx -y @nirholas/github-to-mcp https://github.com/stripe/stripe-node --dir ./stripe-mcp
 ```
 
 This writes a complete MCP server to `./stripe-mcp/stripe-node/`. Without a `GITHUB_TOKEN`, GitHub allows 60 API requests per hour; set one for larger repositories.
@@ -155,6 +155,6 @@ Once connected, you can have conversations like:
 
 ## Next Steps
 
-- [Configure your server](configuration.md) — Customize output options
-- [Connect to Claude Desktop](../guides/claude-desktop.md) — Detailed integration guide
-- [Use with private repos](../guides/private-repos.md) — Work with your own code
+- [Configure your server](configuration.md): Customize output options
+- [Connect to Claude Desktop](../guides/claude-desktop.md): Detailed integration guide
+- [Use with private repos](../guides/private-repos.md): Work with your own code

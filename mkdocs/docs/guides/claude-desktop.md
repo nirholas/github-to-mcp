@@ -13,7 +13,7 @@ Connect your generated MCP server to Claude Desktop for powerful AI conversation
 First, generate an MCP server for your target repository:
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/owner/repo --dir ~/mcp-servers/my-repo
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --dir ~/mcp-servers/my-repo
 ```
 
 ## Step 2: Find Your Config File

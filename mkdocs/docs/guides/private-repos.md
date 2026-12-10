@@ -53,7 +53,7 @@ Set the `GITHUB_TOKEN` environment variable:
 Then use normally:
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/your-org/private-repo
+npx -y @nirholas/github-to-mcp https://github.com/your-org/private-repo
 ```
 
 ### CLI Flag
@@ -61,7 +61,7 @@ npx @nirholas/github-to-mcp https://github.com/your-org/private-repo
 Pass the token directly:
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/your-org/private-repo \
+npx -y @nirholas/github-to-mcp https://github.com/your-org/private-repo \
   --token ghp_xxxxxxxxxxxxx
 ```
 
@@ -92,7 +92,7 @@ On the [web interface](https://github-to-mcp.modelcontextprotocol.name):
 For GitHub Enterprise Server, use the full URL:
 
 ```bash
-npx @nirholas/github-to-mcp https://github.your-company.com/org/repo \
+npx -y @nirholas/github-to-mcp https://github.your-company.com/org/repo \
   --token ghp_xxxxxxxxxxxxx
 ```
 
@@ -197,7 +197,7 @@ Complete workflow for a private repository:
 export GITHUB_TOKEN=ghp_xxxxxxxxxxxxx
 
 # 2. Generate MCP server
-npx @nirholas/github-to-mcp https://github.com/my-company/internal-api \
+npx -y @nirholas/github-to-mcp https://github.com/my-company/internal-api \
   --dir ~/mcp-servers/internal-api
 
 # 3. Install dependencies

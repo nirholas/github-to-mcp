@@ -280,28 +280,6 @@ Extracted from existing MCP server repositories.
 
 ---
 
-## Tool Filtering
-
-### Include Specific Tools
-
-```bash
-github-to-mcp <url> --include-tools read_file,search_code
-```
-
-### Exclude Tools
-
-```bash
-github-to-mcp <url> --exclude-tools get_readme
-```
-
-### Skip Universal Tools
-
-```bash
-github-to-mcp <url> --no-universal
-```
-
----
-
 ## See Also
 
 - [Tool Types](../concepts/tool-types.md) - Understanding tools

@@ -217,22 +217,6 @@ function isCliTool(pkg: PackageJson, files: FileTree): boolean {
 }
 ```
 
-## Manual Override
-
-Classification can be overridden via options:
-
-```typescript
-const result = await generateFromGithub(url, {
-  forceType: 'api-sdk'  // Override automatic classification
-});
-```
-
-Or via CLI:
-
-```bash
-github-to-mcp <url> --type api-sdk
-```
-
 ## Classification Impact
 
 | Type | Universal Tools | OpenAPI | GraphQL | Code Analysis |

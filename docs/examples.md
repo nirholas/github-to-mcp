@@ -24,7 +24,7 @@ Convert any GitHub repository into an MCP server
 ## Example 2
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/stripe/stripe-node
+npx -y @nirholas/github-to-mcp https://github.com/stripe/stripe-node
 ```
 
 ## Example 3
@@ -40,19 +40,19 @@ pnpm build
 
 ```bash
 # Basic usage
-node packages/core/dist/cli.mjs https://github.com/owner/repo
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo
 
 # Specify output directory
-node packages/core/dist/cli.mjs https://github.com/owner/repo --output ./my-mcp-server
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --dir ./my-mcp-server
 
 # Generate Python instead of TypeScript
-node packages/core/dist/cli.mjs https://github.com/owner/repo --language python
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --output python
 
 # Include only specific extraction sources
-node packages/core/dist/cli.mjs https://github.com/owner/repo --sources openapi,readme
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --sources openapi,readme
 
 # Use a GitHub token for private repos or higher rate limits
-GITHUB_TOKEN=ghp_xxx node packages/core/dist/cli.mjs https://github.com/owner/repo
+GITHUB_TOKEN=ghp_xxx npx -y @nirholas/github-to-mcp https://github.com/owner/repo
 ```
 
 ## Example 5

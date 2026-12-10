@@ -4,15 +4,14 @@ Command-line interface for GitHub to MCP. The binary is `github-to-mcp`, from th
 
 ## Installation
 
-Build it from a clone of the repository (see [Installation](../getting-started/installation.md)):
+Run it without installing (Node.js 22.20+ or 24.5+), or install it globally:
 
 ```bash
-pnpm install
-pnpm --filter @github-to-mcp/openapi-parser --filter @nirholas/github-to-mcp build
-node packages/core/dist/cli.mjs --help
+npx -y @nirholas/github-to-mcp --help
+npm install -g @nirholas/github-to-mcp   # then: github-to-mcp --help
 ```
 
-Examples on these pages write `github-to-mcp` for `node packages/core/dist/cli.mjs`.
+To work on the CLI itself, build it from a clone (see [Installation](../getting-started/installation.md)). Examples on these pages write `github-to-mcp` for `npx -y @nirholas/github-to-mcp`.
 
 ## Commands
 

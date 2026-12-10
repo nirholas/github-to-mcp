@@ -284,7 +284,7 @@ When multiple tools have the same name:
 
 1. Universal tools take precedence
 2. Later sources add numeric suffix: `read_file_2`
-3. Or use `--exclude-tools` to remove conflicts
+3. Or filter `result.tools` in the library before calling `result.save()`
 
 ---
 
@@ -349,28 +349,6 @@ All tools use JSON Schema for input validation:
     }
   }
 }
-```
-
----
-
-## Filtering Tools
-
-### Include Specific Tools
-
-```bash
-github-to-mcp <url> --include-tools read_file,search_code,create_customer
-```
-
-### Exclude Tools
-
-```bash
-github-to-mcp <url> --exclude-tools get_readme
-```
-
-### Skip Universal Tools
-
-```bash
-github-to-mcp <url> --no-universal
 ```
 
 ---

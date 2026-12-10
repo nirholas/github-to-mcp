@@ -28,7 +28,7 @@ Then process:
 
 ```bash
 while read url; do
-  npx @nirholas/github-to-mcp "$url" --dir "./mcp-servers/$(basename $url)"
+  npx -y @nirholas/github-to-mcp "$url" --dir "./mcp-servers/$(basename $url)"
 done < repos.txt
 ```
 
@@ -39,14 +39,14 @@ For faster conversion, use parallel processing:
 ```bash
 # Using GNU parallel
 cat repos.txt | parallel -j4 \
-  'npx @nirholas/github-to-mcp {} --dir ./mcp-servers/$(basename {})'
+  'npx -y @nirholas/github-to-mcp {} --dir ./mcp-servers/$(basename {})'
 ```
 
 ### With xargs
 
 ```bash
 cat repos.txt | xargs -I {} -P 4 \
-  npx @nirholas/github-to-mcp {} --dir ./mcp-servers/$(basename {})
+  npx -y @nirholas/github-to-mcp {} --dir ./mcp-servers/$(basename {})
 ```
 
 ## Programmatic Batch
@@ -323,7 +323,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Generate MCP Servers
         env:
@@ -353,7 +353,7 @@ cd ~/mcp-servers
 # Update each server
 for repo in stripe/stripe-node openai/openai-node; do
   name=$(basename $repo)
-  npx @nirholas/github-to-mcp "https://github.com/$repo" --dir "./$name"
+  npx -y @nirholas/github-to-mcp "https://github.com/$repo" --dir "./$name"
   echo "Updated $name"
 done
 

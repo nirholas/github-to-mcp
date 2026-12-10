@@ -4,7 +4,7 @@ There are multiple ways to install and use GitHub to MCP depending on your needs
 
 ## Web UI (No Installation)
 
-The easiest way to get started — no installation required:
+The easiest way to get started: no installation required:
 
 👉 **[github-to-mcp.modelcontextprotocol.name](https://github-to-mcp.modelcontextprotocol.name)**
 
@@ -14,9 +14,18 @@ Simply paste a GitHub URL, configure options, and download your generated MCP se
 
 ## CLI Installation
 
+### From npm
+
+```bash
+npx -y @nirholas/github-to-mcp https://github.com/stripe/stripe-node
+npm install -g @nirholas/github-to-mcp   # optional: installs the github-to-mcp command
+```
+
+Requires Node.js 22.20 or newer (or 24.5+). Pages in this documentation write `github-to-mcp` for `npx -y @nirholas/github-to-mcp`.
+
 ### From source
 
-The published npm package does not yet ship the `github-to-mcp` binary, so build it from a clone:
+To work on the CLI, build it from a clone:
 
 ```bash
 git clone https://github.com/nirholas/github-to-mcp.git
@@ -26,7 +35,7 @@ pnpm --filter @github-to-mcp/openapi-parser --filter @nirholas/github-to-mcp bui
 node packages/core/dist/cli.mjs https://github.com/stripe/stripe-node
 ```
 
-Requires Node.js 22.18 or newer and [pnpm](https://pnpm.io). Pages in this documentation write `github-to-mcp` for `node packages/core/dist/cli.mjs`.
+Requires Node.js 22.20 or newer and [pnpm](https://pnpm.io).
 
 ---
 

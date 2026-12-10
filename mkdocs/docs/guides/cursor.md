@@ -11,7 +11,7 @@ Use GitHub to MCP with Cursor IDE for AI-assisted coding with full codebase cont
 ## Step 1: Generate Your MCP Server
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/owner/repo --dir ~/mcp-servers/my-repo
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --dir ~/mcp-servers/my-repo
 ```
 
 ## Step 2: Configure Cursor
@@ -121,7 +121,7 @@ Generate MCP servers for libraries you use:
 
 ```bash
 # Your project's main dependency
-npx @nirholas/github-to-mcp https://github.com/prisma/prisma --dir ~/mcp-servers/prisma
+npx -y @nirholas/github-to-mcp https://github.com/prisma/prisma --dir ~/mcp-servers/prisma
 ```
 
 Then ask Cursor about Prisma patterns while coding.
@@ -129,7 +129,7 @@ Then ask Cursor about Prisma patterns while coding.
 ### 2. Reference Documentation Repos
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/vercel/next.js --dir ~/mcp-servers/nextjs
+npx -y @nirholas/github-to-mcp https://github.com/vercel/next.js --dir ~/mcp-servers/nextjs
 ```
 
 Ask about Next.js best practices with real code context.
@@ -139,7 +139,7 @@ Ask about Next.js best practices with real code context.
 When dependencies update, regenerate:
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/prisma/prisma --dir ~/mcp-servers/prisma
+npx -y @nirholas/github-to-mcp https://github.com/prisma/prisma --dir ~/mcp-servers/prisma
 ```
 
 ## Troubleshooting
@@ -158,8 +158,8 @@ npx @nirholas/github-to-mcp https://github.com/prisma/prisma --dir ~/mcp-servers
 For large repos, optimize your MCP server:
 
 ```bash
-npx @nirholas/github-to-mcp <url> \
-  --exclude-tools get_readme \
+npx -y @nirholas/github-to-mcp <url> \
+  --sources openapi,code \
   --dir ~/mcp-servers/my-repo
 ```
 

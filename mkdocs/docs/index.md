@@ -77,12 +77,12 @@ Automatically finds APIs, tools, and functions from OpenAPI specs, code, and doc
 
 ### Web UI (Easiest)
 
-Visit **[github-to-mcp.modelcontextprotocol.name](https://github-to-mcp.modelcontextprotocol.name)** — Paste any GitHub URL, click Generate, download your MCP server.
+Visit **[github-to-mcp.modelcontextprotocol.name](https://github-to-mcp.modelcontextprotocol.name)** - Paste any GitHub URL, click Generate, download your MCP server.
 
 ### CLI (One Command)
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/stripe/stripe-node
+npx -y @nirholas/github-to-mcp https://github.com/stripe/stripe-node
 ```
 
 ### Programmatic (For Automation)
@@ -159,9 +159,9 @@ Programmatic API for automation
 
 ## Related Projects
 
-- [Model Context Protocol](https://modelcontextprotocol.io) — The protocol specification
-- [MCP Servers](https://github.com/modelcontextprotocol/servers) — Official MCP server examples
-- [Claude Desktop](https://claude.ai/download) — AI assistant with MCP support
+- [Model Context Protocol](https://modelcontextprotocol.io) - The protocol specification
+- [MCP Servers](https://github.com/modelcontextprotocol/servers) - Official MCP server examples
+- [Claude Desktop](https://claude.ai/download) - AI assistant with MCP support
 
 ---
 

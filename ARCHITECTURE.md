@@ -1078,14 +1078,14 @@ console.log(JSON.stringify(spec, null, 2));
 
 ```bash
 # Convert repository
-npx @nirholas/github-to-mcp convert https://github.com/owner/repo
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo
 
 # With options
-npx @nirholas/github-to-mcp convert \
+npx -y @nirholas/github-to-mcp \
   https://github.com/owner/repo \
-  --output-language python \
-  --sources readme openapi code \
-  --output ./my-mcp-server
+  --output python \
+  --sources readme,openapi,code \
+  --dir ./my-mcp-servers
 
 # Generate OpenAPI from code
 npx @github-to-mcp/openapi-parser generate \
