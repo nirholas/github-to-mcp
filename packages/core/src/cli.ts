@@ -10,8 +10,9 @@
 
 import { Command } from 'commander';
 import { addServerToConfig, getClientConfigPath, type ClientPlatform } from './client-config';
-import { generateFromGithub, generateFromGithubBatch, GenerationResult, ExtractedTool, type OutputLanguage } from './index';
+import { generateFromGithub, generateFromGithubBatch, GenerationResult, type OutputLanguage } from './index';
 import { describeGenerated, skippedLines } from './callable';
+import { saveAll, saveResult } from './cli-output';
 import ora from 'ora';
 import chalk from 'chalk';
 import * as fs from 'fs/promises';
@@ -186,30 +187,7 @@ async function runInteractive(): Promise<void> {
     await displayResultBox(result);
     reportSkipped(result);
 
-    // Save based on output format
-    const outputDir = `${response.outputDir}/${result.name}`;
-    
-    if (response.output === 'json') {
-      await fs.mkdir(outputDir, { recursive: true });
-      const jsonOutput = {
-        name: result.name,
-        tools: result.tools.map((t: ExtractedTool) => ({
-          name: t.name,
-          description: t.description,
-          inputSchema: t.inputSchema
-        })),
-        skipped: result.skipped,
-        classification: result.classification
-      };
-      await fs.writeFile(
-        path.join(outputDir, 'tools.json'),
-        JSON.stringify(jsonOutput, null, 2)
-      );
-      log(chalk.green(`\n✓ Saved JSON to ${outputDir}/tools.json`));
-    } else {
-      await result.save(outputDir);
-      log(chalk.green(`\n✓ Saved to ${outputDir}`));
-    }
+    log(chalk.green(`\n✓ ${await saveResult(result, response.outputDir, response.output)}`));
 
     // Show platform config if requested
     if (response.platform !== 'none') {
@@ -647,31 +625,7 @@ program
           });
         }
 
-        // Save based on output format
-        const outputDir = `${options.dir}/${result.name}`;
-        
-        if (outputFormat === 'json') {
-          await fs.mkdir(outputDir, { recursive: true });
-          const jsonOutput = {
-            name: result.name,
-            tools: result.tools.map((t: ExtractedTool) => ({
-              name: t.name,
-              description: t.description,
-              inputSchema: t.inputSchema
-            })),
-            skipped: result.skipped,
-            classification: result.classification,
-            sources: result.sources
-          };
-          await fs.writeFile(
-            path.join(outputDir, 'tools.json'),
-            JSON.stringify(jsonOutput, null, 2)
-          );
-          log(chalk.green(`\n✓ Saved JSON to ${outputDir}/tools.json`));
-        } else {
-          await result.save(outputDir);
-          log(chalk.green(`\n✓ Saved to ${outputDir}`));
-        }
+        log(chalk.green(`\n✓ ${await saveResult(result, options.dir, outputFormat)}`));
       } else {
         // Batch
         const results = await generateFromGithubBatch(repoUrls, generateOptions);
@@ -684,12 +638,10 @@ program
             const typeLabel = result.classification ? ` [${result.classification.type}]` : '';
             log(chalk.blue(`  ${result.name}${typeLabel}: ${result.tools.length} tools`));
             reportSkipped(result);
-            
-            const outputDir = `${options.dir}/${result.name}`;
-            await result.save(outputDir);
           }
         }
 
+        await saveAll(results, options.dir, outputFormat);
         log(chalk.green(`\n✓ Saved all to ${options.dir}/`));
       }
     } catch (error) {

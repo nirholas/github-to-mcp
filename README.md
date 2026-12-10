@@ -273,7 +273,7 @@ GITHUB_TOKEN=ghp_xxx npx -y @nirholas/github-to-mcp https://github.com/owner/rep
 npx -y @nirholas/github-to-mcp validate ./mcp-tools/server.ts
 ```
 
-Other commands: `validate <file>` checks a generated server, and `install <url>` generates a server and adds it to Claude Desktop (`--claude`), Cursor (`--cursor`) or Roo Code (`--vscode`) configuration. Run `install` with `--dry-run` first to see which files it would change.
+Other commands: `validate [file]` (or `--url <url>`) checks a generated server, and `install <url>` generates a server and adds it to Claude Desktop (`--claude`), Cursor (`--cursor`) or Roo Code (`--vscode`) configuration. Run `install` with `--dry-run` first to see which files it would change.
 
 ### 📦 Programmatic API
 

@@ -18,7 +18,7 @@ To work on the CLI itself, build it from a clone (see [Installation](../getting-
 | Command                                  | Description                                                                    |
 | ---------------------------------------- | ------------------------------------------------------------------------------ |
 | [`github-to-mcp <urls...>`](generate.md) | Convert one or more GitHub repositories into MCP servers (the default command) |
-| [`validate <file>`](validate.md)         | Validate a generated MCP server file                                           |
+| [`validate [file]`](validate.md)           | Validate a generated MCP server file                                           |
 | [`install <url>`](install.md)            | Convert a repository and install it into Claude Desktop, Cursor or VS Code     |
 
 ## Global Options
