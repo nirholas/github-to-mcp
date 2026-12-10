@@ -33,7 +33,7 @@ export class OpenApiBuilder {
       title: options.title || 'Generated API',
       description: options.description || 'API specification generated from source code',
       version: options.version || '1.0.0',
-      baseUrl: options.baseUrl || 'http://localhost:3000',
+      baseUrl: options.baseUrl || '',
       defaultTags: options.defaultTags || [],
       includeExamples: options.includeExamples ?? true,
       inferSchemas: options.inferSchemas ?? true,
@@ -41,7 +41,7 @@ export class OpenApiBuilder {
       contact: options.contact || {},
       license: options.license || { name: 'MIT' },
       externalDocs: options.externalDocs || undefined,
-      servers: options.servers || [{ url: options.baseUrl || 'http://localhost:3000' }],
+      servers: options.servers || (options.baseUrl ? [{ url: options.baseUrl }] : []),
     } as Required<GeneratorOptions>;
   }
 
@@ -52,7 +52,8 @@ export class OpenApiBuilder {
     const spec: OpenAPISpec = {
       openapi: '3.1.0',
       info: this.buildInfo(),
-      servers: this.buildServers(),
+      // A server is named only when the caller gave one. Without it OpenAPI means the document's own host
+      ...(this.options.servers.length > 0 && { servers: this.buildServers() }),
       paths: this.buildPaths(result.routes),
       components: this.buildComponents(result),
     };
