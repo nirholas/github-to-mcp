@@ -274,18 +274,3 @@ export class RedisCache implements CacheInterface {
 export function createRedisCache(config: RedisCacheConfig): RedisCache {
   return new RedisCache(config);
 }
-
-/**
- * Helper to create Redis cache from connection URL
- * Note: This is a stub - actual implementation depends on the Redis client library used
- */
-export async function createRedisCacheFromUrl(
-  url: string,
-  options?: Omit<RedisCacheConfig, 'client'>
-): Promise<RedisCache> {
-  // This would need ioredis or node-redis to be installed
-  throw new Error(
-    'createRedisCacheFromUrl requires a Redis client library. ' +
-    'Please install ioredis or redis and pass the client directly.'
-  );
-}

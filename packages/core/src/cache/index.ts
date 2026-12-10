@@ -24,8 +24,7 @@ export {
   RedisCache,
   RedisCacheConfig,
   RedisClientInterface,
-  createRedisCache,
-  createRedisCacheFromUrl
+  createRedisCache
 } from './redis-cache';
 
 // Export Upstash cache
