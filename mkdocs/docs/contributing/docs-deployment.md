@@ -42,4 +42,13 @@ Pick an earlier production deployment and select **Rollback to this deployment**
 
 The Next.js app in `apps/web` runs on Google Cloud Run as the `github-to-mcp-web` service (project `aerial-vehicle-466722-p5`, region `us-central1`).
 The Cloudflare Worker `github-to-mcp-proxy` serves `https://github-to-mcp.modelcontextprotocol.name` and forwards every request to the `run.app` URL, setting `X-Forwarded-Host`.
-Redeploy the app with `gcloud run deploy github-to-mcp-web --source apps/web --region us-central1`.
+The image is built from the root `Dockerfile`, and its build context is the repository root (the workspace packages are built first), so deploy from the root, not from `apps/web`:
+
+```bash
+gcloud run deploy github-to-mcp-web --source . --region us-central1 \
+  --project aerial-vehicle-466722-p5 \
+  --service-account three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com \
+  --build-service-account projects/aerial-vehicle-466722-p5/serviceAccounts/three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+```
+
+Leave `PLAYGROUND_ALLOW_LOCAL_EXECUTION` unset on the public service. It lets the Playground start stdio servers and run generated code on the host, which is only safe on a machine you control.
