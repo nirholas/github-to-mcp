@@ -21,6 +21,7 @@ import { convertOpenApiToMcp } from '@github-to-mcp/openapi-parser';
 import { OPENAPI_RUNTIME_TS, toolFromOpenApiOperation } from './openapi-handlers';
 import { GRAPHQL_RUNTIME_TS } from './graphql-handlers';
 import { extractGraphqlTools } from './graphql-source';
+import { extractCodeTools, introspectMcpTools } from './code-source';
 import {
   GithubToMcpOptions,
   GenerationResult,
@@ -427,44 +428,7 @@ export class GithubToMcpGenerator {
    * Extract tools from code
    */
   private async extractFromCode(owner: string, repo: string): Promise<ExtractedTool[]> {
-    const tools: ExtractedTool[] = [];
-
-    // Search for SDK files (TypeScript, JavaScript, and Python)
-    const sdkFiles = await this.github.searchFiles(
-      owner,
-      repo,
-      /\.(ts|js|py)$/,
-      2 // Max depth
-    );
-
-    for (const file of sdkFiles) {
-      // Skip test files, config files, etc.
-      if (this.shouldSkipFile(file.path)) {
-        continue;
-      }
-
-      const extracted = await this.codeExtractor.extract(file.content, file.path);
-      tools.push(...extracted);
-    }
-
-    return tools;
-  }
-
-  /**
-   * Check if file should be skipped
-   */
-  private shouldSkipFile(filepath: string): boolean {
-    const skipPatterns = [
-      /test/i,
-      /spec/i,
-      /\.config\./,
-      /\.setup\./,
-      /node_modules/,
-      /dist/,
-      /build/
-    ];
-
-    return skipPatterns.some(pattern => pattern.test(filepath));
+    return extractCodeTools(this.github, this.codeExtractor, owner, repo);
   }
 
   /**
@@ -483,38 +447,12 @@ export class GithubToMcpGenerator {
    * Introspect existing MCP server to extract tool definitions
    */
   private async introspectMcpServer(owner: string, repo: string): Promise<ExtractedTool[]> {
-    const tools: ExtractedTool[] = [];
-
     try {
-      // Search for likely MCP server files
-      const serverFiles = await this.github.searchFiles(
-        owner,
-        repo,
-        /\.(ts|js|py)$/,
-        3
-      );
-
-      for (const file of serverFiles) {
-        // Check if this file looks like an MCP server
-        if (!this.mcpIntrospector.isLikelyMcpServer(file.content)) {
-          continue;
-        }
-
-        let extracted: ExtractedTool[] = [];
-        
-        if (file.path.endsWith('.py')) {
-          extracted = this.mcpIntrospector.extractFromPython(file.content, file.path);
-        } else {
-          extracted = this.mcpIntrospector.extractFromTypeScript(file.content, file.path);
-        }
-
-        tools.push(...extracted);
-      }
+      return await introspectMcpTools(this.github, this.mcpIntrospector, owner, repo);
     } catch (error) {
       console.error('Failed to introspect MCP server:', error);
+      return [];
     }
-
-    return tools;
   }
 
   /**

@@ -8,8 +8,11 @@ import { GithubToMcpGenerator } from './index';
 import { selectTools } from './callable';
 import { toolFromOpenApiOperation } from './openapi-handlers';
 import { extractGraphqlTools } from './graphql-source';
+import { extractCodeTools, introspectMcpTools } from './code-source';
 import type { GithubClient } from './github-client';
 import type { GraphQLExtractor } from './graphql-extractor';
+import type { CodeExtractor } from './code-extractor';
+import type { McpIntrospector } from './mcp-introspector';
 import {
   GithubToMcpOptions,
   ExtractedTool,
@@ -762,32 +765,17 @@ export class StreamingGenerator {
    * Extract tools from code
    */
   private async extractFromCode(
-    github: any,
-    codeExtractor: any,
+    github: GithubClient,
+    codeExtractor: CodeExtractor,
     owner: string,
     repo: string
   ): Promise<ExtractedTool[]> {
-    const tools: ExtractedTool[] = [];
-    
     try {
-      const codeFiles = await github.searchCode(owner, repo, 'extension:ts extension:py extension:js');
-      
-      for (const file of codeFiles.slice(0, 20)) {
-        try {
-          const content = await github.getFile(owner, repo, file.path);
-          if (content) {
-            const fileTools = await codeExtractor.extract(content, file.path);
-            tools.push(...fileTools);
-          }
-        } catch {
-          // File extraction failed, continue
-        }
-      }
+      return await extractCodeTools(github, codeExtractor, owner, repo);
     } catch {
-      // Code extraction failed
+      // A repository whose files cannot be read has no code tools
+      return [];
     }
-
-    return tools;
   }
 
   /**
@@ -811,36 +799,17 @@ export class StreamingGenerator {
    * Introspect existing MCP server
    */
   private async introspectMcpServer(
-    github: any,
-    mcpIntrospector: any,
+    github: GithubClient,
+    mcpIntrospector: McpIntrospector,
     owner: string,
     repo: string
   ): Promise<ExtractedTool[]> {
-    const tools: ExtractedTool[] = [];
-    
     try {
-      const serverPatterns = [
-        'src/index.ts', 'src/server.ts', 'src/main.ts',
-        'index.ts', 'server.ts', 'main.ts',
-        'src/index.js', 'src/server.js'
-      ];
-
-      for (const pattern of serverPatterns) {
-        try {
-          const content = await github.getFile(owner, repo, pattern);
-          if (content && (content.includes('server.tool') || content.includes('@mcp'))) {
-            const mcpTools = await mcpIntrospector.extract(content, pattern);
-            tools.push(...mcpTools);
-          }
-        } catch {
-          // File not found, continue
-        }
-      }
+      return await introspectMcpTools(github, mcpIntrospector, owner, repo);
     } catch {
-      // MCP introspection failed
+      // A repository whose files cannot be read has no MCP tools to introspect
+      return [];
     }
-
-    return tools;
   }
 
   /**
