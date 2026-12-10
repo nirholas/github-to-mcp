@@ -117,6 +117,20 @@ export interface HttpCall {
   auth?: { kind: 'bearer' | 'basic' | 'header' | 'query' | 'cookie'; name?: string; env: string; /** Text placed before the secret in a `header` value, for example `Token ` */ prefix?: string };
 }
 
+/**
+ * A GraphQL operation sent as one POST: the document, the arguments that become variables,
+ * and the endpoint when the repository states one.
+ */
+export interface GraphQLCall {
+  operation: 'query' | 'mutation';
+  /** The complete document, with a variable definition per argument and a selection set built from the return type */
+  query: string;
+  /** Argument names sent as variables */
+  variables: string[];
+  /** Endpoint the repository states (a config file, the schema's comments or the README). `GRAPHQL_ENDPOINT` overrides it at call time. */
+  endpoint?: string;
+}
+
 export interface ExtractedTool {
   name: string;
   description: string;
@@ -126,6 +140,10 @@ export interface ExtractedTool {
   handler?: string;
   /** For tools that wrap an HTTP operation: how the arguments become the request. */
   http?: HttpCall;
+  /** For tools that wrap a GraphQL operation: the document and variables sent to the endpoint. */
+  graphql?: GraphQLCall;
+  /** Set when the generator found the tool but could not build anything that runs it; shown next to the skipped tool */
+  unavailable?: string;
   examples?: string[];
   source: {
     type: SourceType;
@@ -211,20 +229,39 @@ export interface GraphQLOperation {
   description?: string;
   args: GraphQLArg[];
   returnType: string;
+  /** The schema file the operation was declared in */
+  file?: string;
 }
 
 export interface GraphQLArg {
   name: string;
+  /** The named type with its list and non-null markers removed, for example `ID` for `[ID!]!` */
   type: string;
+  /** The type exactly as the schema declares it, for example `[ID!]!`; what a variable definition needs */
+  declaredType: string;
+  /** True when a value must be supplied: the declared type is non-null and has no default */
   required: boolean;
   description?: string;
 }
 
+export interface GraphQLField {
+  name: string;
+  /** The type exactly as declared, for example `[Post!]!` */
+  type: string;
+  description?: string;
+  /** Arguments of the field; a field with a required one cannot be selected without a value for it */
+  args?: GraphQLArg[];
+  /** For an input field: it declares a default, so a value need not be supplied */
+  hasDefault?: boolean;
+}
+
 export interface GraphQLType {
   name: string;
-  kind: 'object' | 'enum' | 'scalar' | 'input';
-  fields?: Array<{ name: string; type: string; description?: string }>;
+  kind: 'object' | 'interface' | 'union' | 'enum' | 'scalar' | 'input';
+  fields?: GraphQLField[];
   values?: string[];
+  /** For a union: the object types it can resolve to */
+  members?: string[];
 }
 
 export interface McpToolDefinition {

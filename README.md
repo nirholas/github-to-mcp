@@ -376,11 +376,11 @@ When an OpenAPI specification is found:
 
 When GraphQL schemas are found:
 
-1. Parse `.graphql` or `.gql` schema files (searched up to three directory levels deep)
-2. Extract Query type fields as read-only tools
-3. Extract Mutation type fields as write tools
-4. Convert GraphQL input types to JSON Schema for tool inputs
-5. Handle nested types and custom scalars
+1. Parse `.graphql` and `.gql` schema files (searched up to three directory levels deep) together, so an operation may return a type declared in another file. `schema { query: X }` root names, `extend type`, interfaces, unions, enums, input types and custom scalars are understood
+2. Make a `graphql_<field>` tool for each Query and Mutation field. Arguments become typed variables (`query ($id: ID!, $limit: Int)`), and input types, enums and lists become JSON Schema
+3. Build the selection set from the field's return type, to three levels deep: object fields that need no arguments, no type revisited on the same path, unions as `__typename` plus `... on Member { ... }`. A field that names a type the schema does not define is skipped and reported instead of sent as a guess
+4. Find the endpoint the repository states: tool configuration (`.graphqlrc`, `codegen.yml`, `graphql.config.*`, `apollo.config.js`), then URLs in the schema's comments, then the README. Placeholder hosts, documentation links and `localhost` addresses are not taken over a real one
+5. The generated handler POSTs the query with the arguments as `variables`. `GRAPHQL_ENDPOINT` overrides the endpoint, or supplies it when the repository states none (the call then fails with a configuration error naming the variable), and `GRAPHQL_TOKEN` is sent as a bearer token
 
 </details>
 
@@ -479,18 +479,20 @@ GET /users       →  list_users(page?: number, limit?: number)
 
 #### From GraphQL Schemas
 
-Queries and mutations become tools:
+Queries and mutations become tools named `graphql_<field>`, and each call sends a real query:
 
 ```graphql
 type Query {
-  user(id: ID!): User         →  get_user(id: string)
-  users(first: Int): [User]   →  list_users(first?: number)
+  user(id: ID!): User         →  graphql_user(id: string)
+  users(first: Int): [User]   →  graphql_users(first?: number)
 }
 
 type Mutation {
-  createUser(input: CreateUserInput!): User  →  create_user(input: object)
+  createUser(input: CreateUserInput!): User  →  graphql_createUser(input: object)
 }
 ```
+
+`graphql_user` sends `query ($id: ID!) { user(id: $id) { id name ... } }` with `{"id": "7"}` as the variables.
 
 #### From Python Code
 
@@ -518,6 +520,8 @@ Requests shown in READMEs (`curl`, `fetch` and `axios` with a literal URL) becom
 | `GITHUB_TOKEN`   | GitHub personal access token for API access | No (but recommended) |
 
 The CLI also accepts the token as `--token`, and the library as the `githubToken` option. Generated servers read `GITHUB_TOKEN` at runtime.
+
+Generated servers that call GraphQL read two more variables when a tool is called: `GRAPHQL_ENDPOINT` (the URL that accepts queries; overrides the one the repository states, and is required when it states none) and `GRAPHQL_TOKEN` (sent as `Authorization: Bearer`).
 
 #### GitHub Token
 

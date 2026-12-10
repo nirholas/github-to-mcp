@@ -133,27 +133,18 @@ for (const spec of specs) {
 ### GraphQL Extraction
 
 ```typescript
-// Parse GraphQL schema
-const schema = parseGraphqlSchema(schemaContent);
+// Parse every .graphql / .gql file, merge them so types resolve across files
+const schema = extractor.mergeSchemas(files.map(f => extractor.parseSchema(f.content, f.path)));
 
-// Extract queries as tools
-for (const query of schema.queries) {
-  tools.push({
-    name: query.name,
-    description: query.description,
-    inputSchema: convertGraphqlArgsToJsonSchema(query.args),
-    source: 'graphql',
-  });
-}
+// The endpoint the repository states (config files, schema comments, README)
+const endpoint = findGraphqlEndpoint({ config, schemas, readme });
 
-// Extract mutations as tools
-for (const mutation of schema.mutations) {
-  tools.push({
-    name: mutation.name,
-    // ...
-  });
-}
+// One graphql_<field> tool per query and mutation: the selection set comes from the
+// return type (three levels deep), the arguments become typed variables
+const tools = extractor.schemaToTools(schema, endpoint?.url, owner, repo);
 ```
+
+The generated handler POSTs `{ query, variables }` to the endpoint. `GRAPHQL_ENDPOINT` overrides it, or supplies it when the repository states none (the call then fails with a configuration error naming the variable). `GRAPHQL_TOKEN` is sent as a bearer token.
 
 ### Code Analysis
 

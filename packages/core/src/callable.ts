@@ -15,15 +15,12 @@ export const UNIVERSAL_TOOLS: ReadonlySet<string> = new Set(['get_readme', 'list
 /**
  * A tool is callable when the generated server holds code for it that runs on its own:
  * a request described by `http`, one of the universal GitHub tools, or a GraphQL operation
- * that carries its query. Tool names found in a README, or methods found in source code, are
+ * that carries its query (`graphql`). Tool names found in a README, or methods found in source code, are
  * not callable on their own: the server has no way to reach the code behind them.
  */
 export function isCallable(tool: ExtractedTool): boolean {
-  if (tool.http) return true;
+  if (tool.http || tool.graphql) return true;
   if (tool.source.type === 'universal') return UNIVERSAL_TOOLS.has(tool.name);
-  if (tool.source.type === 'graphql') {
-    return /query = `[^`]+`/.test(tool.implementation || '') && /fetch\('[^']+'/.test(tool.implementation || '');
-  }
   return false;
 }
 
@@ -33,6 +30,8 @@ function detailFor(tool: ExtractedTool): string {
       return `The README describes ${tool.name} but shows no HTTP request (a curl command, or fetch or axios with a URL) to make for it.`;
     case 'code':
       return `The source defines ${tool.name}, but it is not an HTTP call the generated server can make.`;
+    case 'graphql':
+      return `${tool.name} cannot be sent to a server: ${tool.unavailable || 'the schema gave no query to send'}.`;
     case 'mcp-introspect':
       return `${tool.name} belongs to a running MCP server, and that server's code is not part of the generated one.`;
     default:
@@ -61,7 +60,7 @@ export function partitionCallable(
         source: tool.source.type,
         reason: SKIP_REASON,
         detail: isCallable(tool)
-          ? `${tool.name} is an HTTP operation, which the selected output language does not implement.`
+          ? `${tool.name} is ${tool.graphql ? 'a GraphQL' : 'an HTTP'} operation, which the selected output language does not implement.`
           : detailFor(tool),
       });
     }

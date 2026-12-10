@@ -76,7 +76,9 @@ describe('the Go generator', () => {
   it('sends the GraphQL query to the endpoint it was extracted with', () => {
     expect(code).toContain('"https://api.acme.test/graphql"');
     expect(code).toContain('http.NewRequestWithContext(ctx, "POST"');
-    expect(code).toContain('"variables": arguments');
+    expect(code).toContain('map[string]interface{}{"query": call.Query, "variables": variables}');
+    expect(code).toContain('GRAPHQL_ENDPOINT');
+    expect(code).toContain('Variables: []string{"id"}');
   });
 
   it('declares each argument the tool takes instead of one opaque schema string', () => {
@@ -97,6 +99,7 @@ describe('the Go generator', () => {
   it.skipIf(!hasGofmt)('is valid Go syntax when there is no GraphQL tool, so no unused import', () => {
     const plain = generator.generateServer([universal('get_readme')], 'acme', 'acme');
     expect(plain).not.toContain('"bytes"');
+    expect(plain).not.toContain('"strings"');
     expect(spawnSync(gofmt, ['-e'], { input: plain, encoding: 'utf8' }).status).toBe(0);
   });
 });

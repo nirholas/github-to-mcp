@@ -7,6 +7,9 @@
 import { GithubToMcpGenerator } from './index';
 import { selectTools } from './callable';
 import { toolFromOpenApiOperation } from './openapi-handlers';
+import { extractGraphqlTools } from './graphql-source';
+import type { GithubClient } from './github-client';
+import type { GraphQLExtractor } from './graphql-extractor';
 import {
   GithubToMcpOptions,
   ExtractedTool,
@@ -792,37 +795,17 @@ export class StreamingGenerator {
    * Extract tools from GraphQL schemas
    */
   private async extractFromGraphQL(
-    github: any,
-    graphqlExtractor: any,
+    github: GithubClient,
+    graphqlExtractor: GraphQLExtractor,
     owner: string,
     repo: string
   ): Promise<ExtractedTool[]> {
-    const tools: ExtractedTool[] = [];
-    
     try {
-      const schemaPatterns = [
-        'schema.graphql', 'schema.gql',
-        'graphql/schema.graphql', 'graphql/schema.gql',
-        'src/schema.graphql', 'src/schema.gql'
-      ];
-
-      for (const pattern of schemaPatterns) {
-        try {
-          const content = await github.getFile(owner, repo, pattern);
-          if (content) {
-            const graphqlTools = await graphqlExtractor.extract(content, pattern);
-            tools.push(...graphqlTools);
-            break;
-          }
-        } catch {
-          // File not found, continue
-        }
-      }
+      return await extractGraphqlTools(github, graphqlExtractor, owner, repo);
     } catch {
-      // GraphQL extraction failed
+      // A repository without readable schema files has no GraphQL tools
+      return [];
     }
-
-    return tools;
   }
 
   /**

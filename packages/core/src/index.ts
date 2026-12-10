@@ -19,6 +19,8 @@ import { isCallable, selectTools } from './callable';
 import { GoGenerator } from './go-generator';
 import { convertOpenApiToMcp } from '@github-to-mcp/openapi-parser';
 import { OPENAPI_RUNTIME_TS, toolFromOpenApiOperation } from './openapi-handlers';
+import { GRAPHQL_RUNTIME_TS } from './graphql-handlers';
+import { extractGraphqlTools } from './graphql-source';
 import {
   GithubToMcpOptions,
   GenerationResult,
@@ -470,37 +472,12 @@ export class GithubToMcpGenerator {
    * Extract tools from GraphQL schemas
    */
   private async extractFromGraphQL(owner: string, repo: string): Promise<ExtractedTool[]> {
-    const tools: ExtractedTool[] = [];
-
     try {
-      // Search for GraphQL schema files
-      const graphqlFiles = await this.github.searchFiles(
-        owner,
-        repo,
-        /\.(graphql|gql)$/,
-        3 // Max depth
-      );
-
-      for (const file of graphqlFiles) {
-        if (file.path.includes('node_modules')) continue;
-        
-        try {
-          const schema = this.graphqlExtractor.parseSchema(file.content);
-          
-          // Determine GraphQL endpoint (guess based on common patterns)
-          const endpoint = `https://api.github.com/repos/${owner}/${repo}/graphql`;
-          
-          const schemaTools = this.graphqlExtractor.schemaToTools(schema, endpoint, owner, repo);
-          tools.push(...schemaTools);
-        } catch (error) {
-          console.error(`Failed to parse GraphQL schema: ${file.path}`);
-        }
-      }
-    } catch (error) {
-      // No GraphQL files found
+      return await extractGraphqlTools(this.github, this.graphqlExtractor, owner, repo);
+    } catch {
+      // A repository without readable schema files has no GraphQL tools
+      return [];
     }
-
-    return tools;
   }
 
   /**
@@ -599,6 +576,7 @@ export class GithubToMcpGenerator {
 
     const implementations = [
       ...(tools.some(t => t.http) ? [OPENAPI_RUNTIME_TS] : []),
+      ...(tools.some(t => t.graphql) ? [GRAPHQL_RUNTIME_TS] : []),
       ...tools.map(t => t.implementation || '')
     ].join('\n\n');
 
@@ -705,6 +683,17 @@ main().catch(console.error);
   private generateReadme(tools: ExtractedTool[], repoName: string, skipped: SkippedTool[] = []): string {
     const toolsList = tools.map(t => `- \`${t.name}\`: ${t.description}`).join('\n');
 
+    const graphqlTools = tools.filter(t => t.graphql);
+    const endpoints = [...new Set(graphqlTools.flatMap(t => (t.graphql?.endpoint ? [t.graphql.endpoint] : [])))];
+    const graphqlNote = graphqlTools.length === 0 ? '' : `
+
+Tools generated from a GraphQL schema send one query or mutation each to ${
+      endpoints.length > 0
+        ? `the endpoint the repository states (${endpoints.map(e => `\`${e}\``).join(', ')})`
+        : 'the endpoint you give them, because the repository states none'
+    }.
+Set \`GRAPHQL_ENDPOINT\` to send them to another URL${graphqlTools.some(t => !t.graphql?.endpoint) ? ' (required for the tools whose repository names none)' : ''}, and \`GRAPHQL_TOKEN\` to send a bearer token.`;
+
     return `# ${repoName} MCP Server
 
 Auto-generated MCP server with ${tools.length} tools.
@@ -738,7 +727,7 @@ requests per hour.${tools.some(t => t.http) ? `
 Tools generated from an OpenAPI document, or from an HTTP request shown in the
 README (curl, fetch or axios), call that API. They use the server URL from the
 document or the example; set \`API_BASE_URL\` to call another host. Credentials come
-from environment variables: ${[...new Set(tools.flatMap(t => (t.http?.auth ? [`\`${t.http.auth.env}\``] : [])))].join(', ') || 'none are required'}.` : ''}
+from environment variables: ${[...new Set(tools.flatMap(t => (t.http?.auth ? [`\`${t.http.auth.env}\``] : [])))].join(', ') || 'none are required'}.` : ''}${graphqlNote}
 
 ## Use with an MCP client
 

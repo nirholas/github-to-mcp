@@ -210,19 +210,22 @@ describe('GraphQLExtractor', () => {
       expect(tools[0].inputSchema.required).toContain('email');
     });
 
-    it('should generate implementation code', () => {
+    it('should generate a handler that sends the operation through the shared GraphQL runtime', () => {
       const schema = `
         type Query {
           user(id: ID!): User
+        }
+        type User {
+          id: ID!
         }
       `;
 
       const parsed = extractor.parseSchema(schema);
       const tools = extractor.schemaToTools(parsed, 'https://api.example.com/graphql', 'owner', 'repo');
 
-      expect(tools[0].implementation).toBeDefined();
-      expect(tools[0].implementation).toContain('fetch');
-      expect(tools[0].implementation).toContain('graphql');
+      expect(tools[0].implementation).toContain('async function graphql_user(');
+      expect(tools[0].implementation).toContain('callGraphql(');
+      expect(tools[0].graphql?.endpoint).toBe('https://api.example.com/graphql');
     });
 
     it('should set correct source information', () => {
@@ -232,11 +235,11 @@ describe('GraphQLExtractor', () => {
         }
       `;
 
-      const parsed = extractor.parseSchema(schema);
+      const parsed = extractor.parseSchema(schema, 'api/schema.graphql');
       const tools = extractor.schemaToTools(parsed, 'https://api.example.com/graphql', 'owner', 'repo');
 
       expect(tools[0].source.type).toBe('graphql');
-      expect(tools[0].source.file).toContain('owner/repo');
+      expect(tools[0].source.file).toBe('api/schema.graphql');
     });
 
     it('should map GraphQL types to JSON schema types', () => {

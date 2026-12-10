@@ -175,7 +175,7 @@ type Mutation {
 ```json
 [
   {
-    "name": "query_user",
+    "name": "graphql_user",
     "description": "Get a user by ID",
     "inputSchema": {
       "type": "object",
@@ -187,7 +187,7 @@ type Mutation {
     "source": "graphql"
   },
   {
-    "name": "create_user",
+    "name": "graphql_createUser",
     "description": "Create a new user",
     "inputSchema": {
       "type": "object",
@@ -314,7 +314,7 @@ Tools follow consistent naming conventions:
 |--------|------------|---------|
 | Universal | `snake_case` | `read_file` |
 | OpenAPI | `operationId` or `method_path` | `create_customer` |
-| GraphQL | `type_field` | `query_user`, `mutation_create_user` |
+| GraphQL | `graphql_<field>` | `graphql_user`, `graphql_createUser` |
 | Code | Original function name | `analyze_text` |
 
 ### Conflict Resolution
