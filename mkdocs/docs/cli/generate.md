@@ -19,7 +19,6 @@ github-to-mcp [options] <urls...>
 | `--token <token>`               | GitHub token (falls back to `$GITHUB_TOKEN`)                                                                                    |                       |
 | `--no-cache`                    | Skip the cache                                                                                                                  |                       |
 | `-i, --interactive`             | Interactive mode                                                                                                                |                       |
-| `-w, --watch`                   | Watch mode for a local directory                                                                                                |                       |
 | `--follow-docs`                 | Follow documentation links                                                                                                      | `false`               |
 | `--depth <number>`              | Documentation scraping depth                                                                                                    | `2`                   |
 | `--config <file>`               | JSON file whose keys are option names (for example `{"sources": "readme,openapi", "dir": "./servers"}`); command-line flags win |                       |

@@ -23,7 +23,7 @@ pnpm --filter @nirholas/github-to-mcp-server build   # MCP server, output packag
 node packages/core/dist/cli.mjs https://github.com/owner/repo -o typescript -d ./mcp-tools
 ```
 
-Options on the default command: `-o, --output typescript|json|python` (default `typescript`), `-d, --dir PATH` (default `./mcp-tools`), `-f, --file PATH` (a file of URLs, for batches), `--sources readme,openapi,code` (default shown), `--follow-docs`, `--depth N`, `--token TOKEN` (GitHub token for private repos), `--config FILE`, `-i, --interactive`, `-w, --watch`. Global flags: `-q, --quiet`, `-v, --verbose`, `--no-cache`.
+Options on the default command: `-o, --output typescript|json|python|go` (default `typescript`), `-d, --dir PATH` (default `./mcp-tools`), `-f, --file PATH` (a file of URLs, for batches), `--sources readme,openapi,code` (default shown), `--follow-docs`, `--depth N`, `--token TOKEN` (GitHub token for private repos), `--config FILE`, `-i, --interactive`. Global flags: `-q, --quiet`, `-v, --verbose`, `--no-cache`.
 
 Subcommands:
 

@@ -26,11 +26,6 @@ async function importPrompts() {
   return prompts.default;
 }
 
-async function importChokidar() {
-  const chokidar = await import('chokidar');
-  return chokidar.default;
-}
-
 async function importTable() {
   const Table = await import('cli-table3');
   return Table.default;
@@ -227,76 +222,6 @@ async function runInteractive(): Promise<void> {
     errorLog(`Error: ${(error as Error).message}`);
     process.exit(1);
   }
-}
-
-/**
- * Watch mode - monitor local directory for changes
- */
-async function runWatchMode(localPath: string, options: Record<string, unknown>): Promise<void> {
-  const chokidar = await importChokidar();
-  
-  log(chalk.cyan(`\n  Watching ${localPath} for changes...\n`));
-  log(chalk.gray('  Press Ctrl+C to stop\n'));
-
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-  const debounceMs = 500;
-
-  async function processChange(): Promise<void> {
-    console.clear();
-    log(chalk.cyan(`\n  File change detected - Re-analyzing...\n`));
-
-    try {
-      // For local paths, we'd need to implement local analysis
-      // For now, show a message about this feature
-      log(chalk.yellow('  Watch mode analyzes local directories for tool definitions.'));
-      log(chalk.gray(`  Watching: ${path.resolve(localPath)}`));
-      log(chalk.gray(`  Last update: ${new Date().toLocaleTimeString()}`));
-      
-      // In a full implementation, this would:
-      // 1. Scan the local directory for OpenAPI specs, code files, etc.
-      // 2. Extract tool definitions
-      // 3. Regenerate the MCP server
-      
-      const generateOptions = {
-        sources: (options.sources as string || 'readme,openapi,code').split(','),
-        outputLanguage: options.output === 'python' ? 'python' as const : 'typescript' as const
-      };
-
-      debug(`Options: ${JSON.stringify(generateOptions)}`);
-      
-    } catch (error) {
-      errorLog(`Error processing changes: ${(error as Error).message}`);
-    }
-  }
-
-  const watcher = chokidar.watch(localPath, {
-    ignored: /(^|[/\\])\..|(node_modules|dist|\.git)/,
-    persistent: true,
-    ignoreInitial: false
-  });
-
-  watcher.on('all', (event, filePath) => {
-    debug(`${event}: ${filePath}`);
-    
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-    }
-    
-    debounceTimer = setTimeout(() => {
-      processChange();
-    }, debounceMs);
-  });
-
-  watcher.on('error', (error) => {
-    errorLog(`Watcher error: ${error.message}`);
-  });
-
-  // Keep the process running
-  process.on('SIGINT', () => {
-    log(chalk.yellow('\n  Stopping watch mode...'));
-    watcher.close();
-    process.exit(0);
-  });
 }
 
 /**
@@ -629,7 +554,6 @@ program
   .option('-d, --dir <path>', 'Output directory', './mcp-tools')
   .option('-f, --file <path>', 'File containing list of GitHub URLs')
   .option('-i, --interactive', 'Interactive mode')
-  .option('-w, --watch', 'Watch mode for local directory')
   .option('--follow-docs', 'Follow documentation links', false)
   .option('--depth <number>', 'Documentation scraping depth', '2')
   .option('--sources <types>', 'Sources to extract from (comma-separated)', 'readme,openapi,code')
@@ -646,12 +570,6 @@ program
     // Interactive mode
     if (options.interactive) {
       await runInteractive();
-      return;
-    }
-
-    // Watch mode
-    if (options.watch && urls.length > 0) {
-      await runWatchMode(urls[0], options);
       return;
     }
 

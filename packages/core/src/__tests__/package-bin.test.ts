@@ -16,6 +16,22 @@ const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.met
 const pkg = JSON.parse(read('../../package.json'));
 const tsupConfig = read('../../tsup.config.ts');
 
+const runCli = (args: string[]): string => {
+  const cli = fileURLToPath(new URL('../cli.ts', import.meta.url));
+  const tsx = fileURLToPath(new URL('../../node_modules/.bin/tsx', import.meta.url));
+  const parser = fileURLToPath(new URL('../../../openapi-parser/src/index.ts', import.meta.url));
+  // The CLI imports the workspace parser by package name, which resolves to its built dist.
+  // Map it to the source so the check runs on a fresh install without building first.
+  const dir = mkdtempSync(join(tmpdir(), 'g2m-bin-'));
+  try {
+    const tsconfig = join(dir, 'tsconfig.json');
+    writeFileSync(tsconfig, JSON.stringify({ compilerOptions: { module: 'esnext', moduleResolution: 'bundler', baseUrl: '/', paths: { '@github-to-mcp/openapi-parser': [parser] } } }));
+    return execFileSync(tsx, ['--tsconfig', tsconfig, cli, ...args], { encoding: 'utf8' });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
 describe('@nirholas/github-to-mcp package', () => {
   it('declares a bin named after the package that the CLI build emits', () => {
     expect(pkg.bin['github-to-mcp']).toBe('./dist/cli.mjs');
@@ -39,19 +55,12 @@ describe('@nirholas/github-to-mcp package', () => {
   });
 
   it('prints the package version for --version', () => {
-    const cli = fileURLToPath(new URL('../cli.ts', import.meta.url));
-    const tsx = fileURLToPath(new URL('../../node_modules/.bin/tsx', import.meta.url));
-    const parser = fileURLToPath(new URL('../../../openapi-parser/src/index.ts', import.meta.url));
-    // The CLI imports the workspace parser by package name, which resolves to its built dist.
-    // Map it to the source so the check runs on a fresh install without building first.
-    const dir = mkdtempSync(join(tmpdir(), 'g2m-bin-'));
-    try {
-      const tsconfig = join(dir, 'tsconfig.json');
-      writeFileSync(tsconfig, JSON.stringify({ compilerOptions: { module: 'esnext', moduleResolution: 'bundler', baseUrl: '/', paths: { '@github-to-mcp/openapi-parser': [parser] } } }));
-      const out = execFileSync(tsx, ['--tsconfig', tsconfig, cli, '--version'], { encoding: 'utf8' });
-      expect(out.trim()).toBe(pkg.version);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    expect(runCli(['--version']).trim()).toBe(pkg.version);
+  }, 60_000);
+
+  it('lists only options that do something: no --watch, which only printed a message', () => {
+    const out = runCli(['--help']);
+    expect(out).toContain('--output');
+    expect(out).not.toMatch(/--watch|-w,/);
   }, 60_000);
 });

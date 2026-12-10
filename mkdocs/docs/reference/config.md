@@ -16,7 +16,6 @@ Complete reference for the options that exist in the code. The CLI is `packages/
 | `--depth`           | `number`                             | `2`                   | Documentation scraping depth                   |
 | `--config`          | `string`                             |                       | JSON config file; flags override it            |
 | `-i, --interactive` | `boolean`                            | `false`               | Interactive prompts                            |
-| `-w, --watch`       | `boolean`                            | `false`               | Watch a local directory                        |
 | `-v, --verbose`     | `boolean`                            | `false`               | Debug logging                                  |
 | `-q, --quiet`       | `boolean`                            | `false`               | Minimal output                                 |
 
