@@ -1,6 +1,6 @@
 {
   "name": "@nirholas/github-to-mcp",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Convert a GitHub repository into an MCP server: extracts tools from OpenAPI specs, GraphQL schemas, code and READMEs, and emits a TypeScript or Python server",
   "type": "module",
   "main": "./dist/index.mjs",

@@ -56,7 +56,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom hooks for state management
 - Memoization for performance optimization
 
-### Added (Continued)
+## [1.1.0] - 2026-12-10
+
+npm: `@nirholas/github-to-mcp@1.1.0` and `@nirholas/github-to-mcp-server@1.1.0`. A minor release: it adds Go output and real handlers, and removes `--watch`, `createRedisCacheFromUrl`, `GenerationResult.download()` and the LangChain exporter, none of which worked.
+
+### Added
 
 - `--output go` and `outputLanguage: 'go'` write a Go MCP server (`main.go`, `go.mod`, `README.md`). `save()` now follows the output language: Python writes `server.py`, `requirements.txt` and `README.md`, where the CLI used to write only `server.py` and the library wrote TypeScript files whatever the language
 - `GenerationResult.files(language?)` returns the files `save()` writes as an object, without touching disk. The Docker generator (`generateDockerfile`, `generateDockerCompose`, `generateDockerIgnore`, `dockerImageName`) is now exported from the core package and covers TypeScript, Python and Go (a multi-stage image for Go)
