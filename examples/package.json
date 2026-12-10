@@ -14,6 +14,6 @@
     "@nirholas/github-to-mcp": "workspace:*"
   },
   "engines": {
-    "node": ">=22.18"
+    "node": "^22.20.0 || >=24.5.0"
   }
 }
