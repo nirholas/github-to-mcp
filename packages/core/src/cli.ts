@@ -9,6 +9,7 @@
  */
 
 import { Command } from 'commander';
+import { addServerToConfig, getClientConfigPath, type ClientPlatform } from './client-config';
 import { generateFromGithub, generateFromGithubBatch, GenerationResult, ExtractedTool } from './index';
 import ora from 'ora';
 import chalk from 'chalk';
@@ -440,41 +441,6 @@ function generatePlatformConfig(repoName: string, platform: string): string {
 }
 
 /**
- * Get config file path for each platform
- */
-function getConfigPath(platform: string): string {
-  const homeDir = process.env.HOME || process.env.USERPROFILE || '~';
-  const isWindows = process.platform === 'win32';
-  const isMac = process.platform === 'darwin';
-  
-  switch (platform) {
-    case 'claude':
-      if (isMac) {
-        return path.join(homeDir, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
-      } else if (isWindows) {
-        return path.join(process.env.APPDATA || '', 'Claude', 'claude_desktop_config.json');
-      } else {
-        return path.join(homeDir, '.config', 'claude', 'claude_desktop_config.json');
-      }
-    
-    case 'cursor':
-      return path.join(homeDir, '.cursor', 'mcp.json');
-    
-    case 'vscode':
-      if (isMac) {
-        return path.join(homeDir, 'Library', 'Application Support', 'Code', 'User', 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'mcp_settings.json');
-      } else if (isWindows) {
-        return path.join(process.env.APPDATA || '', 'Code', 'User', 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'mcp_settings.json');
-      } else {
-        return path.join(homeDir, '.config', 'Code', 'User', 'globalStorage', 'rooveterinaryinc.roo-cline', 'settings', 'mcp_settings.json');
-      }
-    
-    default:
-      return '';
-  }
-}
-
-/**
  * Install command - One-click install MCP server to platforms
  */
 async function runInstall(url: string, options: Record<string, unknown>): Promise<void> {
@@ -550,39 +516,30 @@ async function runInstall(url: string, options: Record<string, unknown>): Promis
     log(chalk.cyan('\n  Installing to platforms:\n'));
 
     for (const platform of platforms) {
-      const configPath = getConfigPath(platform);
-      const platformName = platform === 'claude' ? 'Claude Desktop' : 
-                          platform === 'cursor' ? 'Cursor' : 'VS Code';
+      const configPath = getClientConfigPath(platform, {
+        home: process.env.HOME || process.env.USERPROFILE || '~',
+        os: process.platform,
+        appData: process.env.APPDATA,
+      });
+      const platformName = platform === 'claude' ? 'Claude Desktop' :
+                          platform === 'cursor' ? 'Cursor' : 'VS Code (Roo Code)';
 
       try {
-        // Read existing config or create new
+        // Read the existing config. A missing file starts a new one; an unreadable one is left alone.
         let config: Record<string, unknown> = {};
         try {
-          const existingConfig = await fs.readFile(configPath, 'utf-8');
-          config = JSON.parse(existingConfig);
-        } catch {
-          // Config doesn't exist, will create new
+          config = JSON.parse(await fs.readFile(configPath, 'utf-8'));
+        } catch (readError) {
+          if ((readError as NodeJS.ErrnoException).code !== 'ENOENT') {
+            throw new Error(`could not parse ${configPath}, fix or remove it and run again`);
+          }
         }
 
-        // Add our server to the config
         const serverName = result.name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
-        
-        if (platform === 'cursor') {
-          if (!config.mcp) config.mcp = { servers: {} };
-          if (!(config.mcp as Record<string, unknown>).servers) {
-            (config.mcp as Record<string, unknown>).servers = {};
-          }
-          ((config.mcp as Record<string, unknown>).servers as Record<string, unknown>)[serverName] = {
-            command: 'npx',
-            args: ['tsx', path.join(serverDir, 'index.ts')]
-          };
-        } else {
-          if (!config.mcpServers) config.mcpServers = {};
-          (config.mcpServers as Record<string, unknown>)[serverName] = {
-            command: 'npx',
-            args: ['tsx', path.join(serverDir, 'index.ts')]
-          };
-        }
+        config = addServerToConfig(config, platform as ClientPlatform, serverName, {
+          command: 'npx',
+          args: ['tsx', path.join(serverDir, 'index.ts')],
+        });
 
         if (!options.dryRun) {
           // Ensure config directory exists

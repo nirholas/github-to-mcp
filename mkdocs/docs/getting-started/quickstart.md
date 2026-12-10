@@ -92,16 +92,14 @@ Restart Claude Desktop, and you'll see the tools available:
 
 ### Cursor
 
-Add to your Cursor MCP configuration:
+Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 
 ```json
 {
-  "mcp": {
-    "servers": {
-      "stripe": {
-        "command": "node",
-        "args": ["/path/to/stripe-mcp/stripe-node/index.ts"]
-      }
+  "mcpServers": {
+    "stripe": {
+      "command": "node",
+      "args": ["/path/to/stripe-mcp/stripe-node/index.ts"]
     }
   }
 }

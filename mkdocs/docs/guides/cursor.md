@@ -16,31 +16,14 @@ npx -y @nirholas/github-to-mcp https://github.com/owner/repo --dir ~/mcp-servers
 
 ## Step 2: Configure Cursor
 
-Cursor's MCP configuration is in your settings. Open Cursor and:
+Cursor reads MCP servers from an `mcp.json` file, not from `settings.json`:
 
-1. Press `Cmd/Ctrl + ,` to open Settings
-2. Search for "MCP"
-3. Click "Edit in settings.json"
+- Global (all projects): `~/.cursor/mcp.json` (on Windows, `%USERPROFILE%\.cursor\mcp.json`)
+- One project: `.cursor/mcp.json` in the project root
 
-Or edit directly:
+You can also open it from Cursor under Settings, then Tools & MCP.
 
-=== "macOS"
-
-    ```
-    ~/Library/Application Support/Cursor/User/settings.json
-    ```
-
-=== "Windows"
-
-    ```
-    %APPDATA%\Cursor\User\settings.json
-    ```
-
-=== "Linux"
-
-    ```
-    ~/.config/Cursor/User/settings.json
-    ```
+Or let the CLI write it for you: `npx -y @nirholas/github-to-mcp install https://github.com/owner/repo --cursor`.
 
 ## Step 3: Add MCP Server
 
@@ -48,7 +31,7 @@ Add your MCP server configuration:
 
 ```json
 {
-  "mcp.servers": {
+  "mcpServers": {
     "my-repo": {
       "command": "node",
       "args": ["/Users/yourname/mcp-servers/my-repo/server.mjs"]
@@ -96,7 +79,7 @@ Configure multiple repos for cross-codebase AI assistance:
 
 ```json
 {
-  "mcp.servers": {
+  "mcpServers": {
     "frontend": {
       "command": "node",
       "args": ["/path/to/frontend-mcp/server.mjs"]
