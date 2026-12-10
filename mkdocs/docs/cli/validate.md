@@ -5,7 +5,7 @@ Validate a generated MCP server file.
 ## Usage
 
 ```bash
-github-to-mcp validate <file>
+github-to-mcp validate [file]
 github-to-mcp validate --url <url>
 ```
 
@@ -13,7 +13,7 @@ github-to-mcp validate --url <url>
 
 | Option        | Description                           |
 | ------------- | ------------------------------------- |
-| `--url <url>` | Validate from a URL instead of a file |
+| `--url <url>` | Fetch the server file from this URL and validate it instead of a local file |
 
 ## Example
 

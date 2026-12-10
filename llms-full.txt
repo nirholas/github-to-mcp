@@ -27,7 +27,7 @@ The MCP server is published as `@nirholas/github-to-mcp-server` (`npx -y @nirhol
 
 ## CLI
 
-`github-to-mcp [options] <urls...>` converts repositories. Options: `-o, --output <typescript|json|python|go>`, `-d, --dir <path>` (parent directory, default `./mcp-tools`, server goes to `<dir>/<repo-name>/`), `-f, --file <path>` (URL list), `--sources <list>` (default `readme,openapi,code`), `--token <token>`, `--no-cache`, `--follow-docs`, `--depth <n>`, `--config <json file>`, `-i, --interactive`, `-v, --verbose`, `-q, --quiet`. Subcommands: `validate <file>` and `install <url>` (`--claude`, `--cursor`, `--vscode`, `--all`, `--dry-run`).
+`github-to-mcp [options] <urls...>` converts repositories. Options: `-o, --output <typescript|json|python|go>`, `-d, --dir <path>` (parent directory, default `./mcp-tools`, server goes to `<dir>/<repo-name>/`), `-f, --file <path>` (URL list), `--sources <list>` (default `readme,openapi,code`), `--token <token>`, `--no-cache`, `--follow-docs`, `--depth <n>`, `--config <json file>`, `-i, --interactive`, `-v, --verbose`, `-q, --quiet`. Subcommands: `validate [file]` (or `--url <url>`) and `install <url>` (`--claude`, `--cursor`, `--vscode`, `--all`, `--dry-run`).
 
 ## Library
 

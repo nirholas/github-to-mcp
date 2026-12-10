@@ -227,19 +227,32 @@ async function runInteractive(): Promise<void> {
 /**
  * Validate command - check generated MCP server
  */
-async function runValidate(filePath: string, options: Record<string, unknown>): Promise<void> {
+async function runValidate(file: string | undefined, options: Record<string, unknown>): Promise<void> {
   const Table = await importTable();
   
   log(chalk.cyan('\n  Validating MCP Server\n'));
 
   try {
-    if (options.url) {
-      // Validate from URL - not supported yet
-      errorLog('URL validation not yet supported. Please provide a local file path.');
+    const url = options.url as string | undefined;
+    if (!file && !url) {
+      errorLog('Give a file to validate, or --url <url> to fetch one.');
       process.exit(1);
     }
 
-    const content = await fs.readFile(filePath, 'utf-8');
+    let filePath: string;
+    let content: string;
+    if (url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Could not fetch ${url} (HTTP ${response.status})`);
+      }
+      content = await response.text();
+      // The file type comes from the name in the URL
+      filePath = new URL(url).pathname;
+    } else {
+      filePath = file as string;
+      content = await fs.readFile(filePath, 'utf-8');
+    }
     
     const issues: Array<{ severity: 'error' | 'warning'; message: string; line?: number }> = [];
     const lines = content.split('\n');
@@ -687,9 +700,9 @@ program
 
 // Validate subcommand
 program
-  .command('validate <file>')
-  .description('Validate a generated MCP server file')
-  .option('--url <url>', 'Validate from URL instead of file')
+  .command('validate [file]')
+  .description('Validate a generated MCP server file, local or fetched from a URL')
+  .option('--url <url>', 'Fetch the server file from this URL instead of reading a local file')
   .action(async (file, options) => {
     isQuiet = program.opts().quiet || false;
     isVerbose = program.opts().verbose || false;

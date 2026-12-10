@@ -27,7 +27,7 @@ Options on the default command: `-o, --output typescript|json|python|go` (defaul
 
 Subcommands:
 
-- `validate <file>` with `--url URL` to validate a generated server from a URL instead.
+- `validate [file]` with `--url URL` to validate a generated server from a URL instead.
 - `install <url>` with `--claude`, `--cursor`, `--vscode` or `--all`, `-d DIR` (default `~/.mcp-servers`) and `--dry-run`. It writes into client config files, so always run `--dry-run` first and show the user what it would change.
 
 Prefer passing the token through `--token` from an environment variable the user exports in their own shell, and never print it.
