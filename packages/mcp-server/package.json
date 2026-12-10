@@ -1,22 +1,22 @@
 {
-  "name": "@github-to-mcp/mcp-server",
-  "version": "1.0.0",
-  "description": "MCP server exposing github-to-mcp functionality for AI assistants",
+  "name": "@nirholas/github-to-mcp-server",
+  "version": "1.0.2",
+  "mcpName": "io.github.nirholas/github-to-mcp",
+  "description": "MCP server that converts GitHub repositories and OpenAPI specs into MCP servers from inside Claude, Cursor or any MCP client",
   "type": "module",
   "main": "./dist/index.mjs",
   "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
   "bin": {
     "github-to-mcp-server": "./dist/index.mjs"
   },
   "exports": {
     ".": {
-      "import": "./dist/index.mjs",
-      "types": "./dist/index.d.mts"
+      "import": "./dist/index.mjs"
     }
   },
   "files": [
-    "dist"
+    "dist/*.mjs",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup",
@@ -39,26 +39,33 @@
     "openapi"
   ],
   "author": "nirholas",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nirholas/github-to-mcp.git",
     "directory": "packages/mcp-server"
   },
   "dependencies": {
-    "@github-to-mcp/openapi-parser": "workspace:*",
+    "@apidevtools/swagger-parser": "^12.1.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@nirholas/github-to-mcp": "workspace:*",
+    "@nirholas/github-to-mcp": "workspace:^",
+    "graphql": "^16.14.2",
+    "handlebars": "^4.7.10",
+    "js-yaml": "^4.3.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "@github-to-mcp/openapi-parser": "workspace:*"
   },
-  "homepage": "https://github.com/nirholas/github-to-mcp#readme",
+  "homepage": "https://github.com/nirholas/github-to-mcp/tree/main/packages/mcp-server#readme",
   "bugs": {
     "url": "https://github.com/nirholas/github-to-mcp/issues"
+  },
+  "engines": {
+    "node": "^22.20.0 || >=24.5.0"
   }
 }

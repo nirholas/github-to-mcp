@@ -2,7 +2,7 @@
  * @fileoverview MCP Server for github-to-mcp
  * Exposes the github-to-mcp conversion functionality as MCP tools
  * @copyright Copyright (c) 2024-2026 nirholas
- * @license MIT
+ * @license SEE LICENSE IN LICENSE
  */
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
@@ -21,6 +21,7 @@ import { GithubToMcpGenerator, type ExtractedTool, type GenerationResult } from 
 import type { SpecFormat } from '@github-to-mcp/openapi-parser';
 import { z } from 'zod';
 import { realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { formatExtractedTools, repoOverview, renderGeneratedCode } from './formatters.js';
 
@@ -842,10 +843,12 @@ ${result.tools.length > 10 ? `\n... and ${result.tools.length - 10} more tools` 
 // Server Setup
 // ============================================================================
 
+const pkg = createRequire(import.meta.url)('../package.json') as { version: string };
+
 const server = new Server(
   {
     name: 'github-to-mcp',
-    version: '1.0.0',
+    version: pkg.version,
   },
   {
     capabilities: {

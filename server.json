@@ -2,8 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.nirholas/github-to-mcp",
   "title": "GitHub to MCP",
-  "description": "Convert any GitHub repo to MCP server - automatic tool generation, API wrap",
-  "license": "MIT",
+  "description": "Turn any GitHub repo or OpenAPI spec into an MCP server, from inside your AI assistant.",
   "authors": [
     {
       "name": "nich",
@@ -14,23 +13,23 @@
     "url": "https://github.com/nirholas/github-to-mcp",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.0.2",
   "links": {
     "homepage": "https://github.com/nirholas/github-to-mcp",
     "bugs": "https://github.com/nirholas/github-to-mcp/issues",
-    "npm": "https://www.npmjs.com/package/github-to-mcp"
+    "npm": "https://www.npmjs.com/package/@nirholas/github-to-mcp-server"
   },
   "icons": [
     {
-      "url": "https://raw.githubusercontent.com/nirholas/g1t/d9a0ee206b8136472c04384905999369f198b3c9/milady.svg",
-      "type": "svg"
+      "src": "https://raw.githubusercontent.com/nirholas/github-to-mcp/main/apps/web/public/logo.svg",
+      "mimeType": "image/svg+xml"
     }
   ],
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "github-to-mcp",
-      "version": "1.0.0",
+      "identifier": "@nirholas/github-to-mcp-server",
+      "version": "1.0.2",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
@@ -38,16 +37,24 @@
       "environmentVariables": [
         {
           "name": "GITHUB_TOKEN",
-          "description": "GitHub token for repo access",
-          "required": false,
-          "secret": true
+          "description": "GitHub token: raises the API rate limit from 60 to 5000 requests per hour and reads private repos",
+          "isRequired": false,
+          "isSecret": true
         }
       ]
     }
   ],
   "_meta": {
     "io.modelcontextprotocol.registry/publisher-provided": {
-      "keywords": ["github", "mcp", "converter", "tools", "api", "automation", "ai"],
+      "keywords": [
+        "github",
+        "mcp",
+        "converter",
+        "tools",
+        "api",
+        "automation",
+        "ai"
+      ],
       "category": "Developer Tools"
     }
   }

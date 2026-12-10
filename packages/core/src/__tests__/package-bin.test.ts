@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -34,4 +35,11 @@ describe('@nirholas/github-to-mcp package', () => {
     expect(tsupConfig).toContain('@github-to-mcp/openapi-parser');
     expect(tsupConfig).toContain('noExternal');
   });
+
+  it('prints the package version for --version', () => {
+    const cli = fileURLToPath(new URL('../cli.ts', import.meta.url));
+    const tsx = fileURLToPath(new URL('../../node_modules/.bin/tsx', import.meta.url));
+    const out = execFileSync(tsx, [cli, '--version'], { encoding: 'utf8' });
+    expect(out.trim()).toBe(pkg.version);
+  }, 60_000);
 });

@@ -8,6 +8,8 @@ export default defineConfig({
   sourcemap: true,
   minify: false,
   outExtension: () => ({ js: '.mjs' }),
+  // Not published to npm: inline it so `npx -y @nirholas/github-to-mcp-server` installs.
+  noExternal: ['@github-to-mcp/openapi-parser'],
   banner: {
     js: '#!/usr/bin/env node',
   },

@@ -13,7 +13,10 @@ import { generateFromGithub, generateFromGithubBatch, GenerationResult, Extracte
 import ora from 'ora';
 import chalk from 'chalk';
 import * as fs from 'fs/promises';
+import { createRequire } from 'node:module';
 import * as path from 'path';
+
+const pkg = createRequire(import.meta.url)('../package.json') as { version: string };
 
 // Dynamic imports for optional dependencies
 async function importPrompts() {
@@ -634,7 +637,7 @@ async function runInstall(url: string, options: Record<string, unknown>): Promis
 program
   .name('github-to-mcp')
   .description('Convert GitHub repositories to MCP tools')
-  .version('1.0.0');
+  .version(pkg.version);
 
 // Global options
 program
