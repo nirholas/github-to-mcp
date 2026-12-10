@@ -7,6 +7,7 @@
  */
 
 import { OpenAPIV3 } from 'openapi-types';
+import SwaggerParser from '@apidevtools/swagger-parser';
 import { OpenApiParser } from './parser.js';
 import { OpenApiAnalyzer, type EndpointInfo } from './analyzer.js';
 import { OpenApiTransformer, type TransformOptions, type McpToolDefinition } from './transformer.js';
@@ -300,6 +301,23 @@ function toOpenApiDocument(spec: unknown): OpenAPIV3.Document {
 }
 
 /**
+ * Inline `$ref`s that point inside the document, so shared parameters, request bodies and
+ * schemas reach the generated tools. References to other files or URLs are never fetched: the
+ * document comes from a repository we do not control. A document whose references cannot be
+ * resolved is converted as it is, which keeps every operation that does not depend on them.
+ */
+async function dereferenceLocalRefs(document: OpenAPIV3.Document): Promise<OpenAPIV3.Document> {
+  try {
+    return (await SwaggerParser.dereference(structuredClone(document), {
+      resolve: { external: false },
+      dereference: { circular: 'ignore' },
+    })) as OpenAPIV3.Document;
+  } catch {
+    return document;
+  }
+}
+
+/**
  * Convenience function to convert OpenAPI spec to MCP tools
  *
  * @param spec An OpenAPI document object, or a YAML or JSON string holding one.
@@ -309,7 +327,7 @@ export async function convertOpenApiToMcp(spec: unknown): Promise<{
   stats: any;
 }> {
   const parser = new OpenApiParser();
-  const parsedSpec = parser.parseObject(toOpenApiDocument(spec));
+  const parsedSpec = parser.parseObject(await dereferenceLocalRefs(toOpenApiDocument(spec)));
   const v3Spec = parsedSpec as OpenAPIV3.Document;
   
   const analyzer = new OpenApiAnalyzer(v3Spec);

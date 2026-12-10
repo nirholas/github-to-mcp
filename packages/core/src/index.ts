@@ -17,6 +17,7 @@ import { McpIntrospector } from './mcp-introspector';
 import { PythonGenerator } from './python-generator';
 import { GoGenerator } from './go-generator';
 import { convertOpenApiToMcp } from '@github-to-mcp/openapi-parser';
+import { OPENAPI_RUNTIME_TS, toolFromOpenApiOperation } from './openapi-handlers';
 import {
   GithubToMcpOptions,
   GenerationResult,
@@ -383,23 +384,19 @@ export class GithubToMcpGenerator {
     const tools: ExtractedTool[] = [];
 
     const specs = await this.github.findApiSpecs(owner, repo);
+    const handlerNames = new Set<string>();
 
     for (const spec of specs) {
       try {
         // Use OpenAPI converter
         const converted = await convertOpenApiToMcp(spec.spec);
         
-        // Convert to our format
+        // Convert to our format, with a handler that makes the operation's HTTP request
         for (const tool of converted.tools) {
-          tools.push({
-            name: tool.name,
-            description: tool.description,
-            inputSchema: tool.inputSchema,
-            source: {
-              type: 'openapi',
-              file: spec.path
-            }
-          });
+          const extracted = toolFromOpenApiOperation(tool, spec.path, handlerNames);
+          if (extracted) {
+            tools.push(extracted);
+          }
         }
       } catch (error) {
         console.error(`Failed to convert OpenAPI spec: ${spec.path}`);
@@ -590,11 +587,14 @@ export class GithubToMcpGenerator {
     }));
 
     const toolCases = tools.map(t => `
-    case '${t.name}':
-      return await ${t.name}(args);`
+    case ${JSON.stringify(t.name)}:
+      return await ${t.handler ?? t.name}(args);`
     ).join('\n');
 
-    const implementations = tools.map(t => t.implementation || '').join('\n\n');
+    const implementations = [
+      ...(tools.some(t => t.http) ? [OPENAPI_RUNTIME_TS] : []),
+      ...tools.map(t => t.implementation || '')
+    ].join('\n\n');
 
     return `/**
  * Auto-generated MCP server for ${repoName}
@@ -720,7 +720,11 @@ npm start
 
 Requires Node.js 22.18 or newer, which runs the TypeScript file directly.
 Set \`GITHUB_TOKEN\` to raise the GitHub API rate limit from 60 to 5000
-requests per hour.
+requests per hour.${tools.some(t => t.http) ? `
+
+Tools generated from an OpenAPI document call that API. They use the server URL
+from the document; set \`API_BASE_URL\` to call another host. Credentials come
+from environment variables: ${[...new Set(tools.flatMap(t => (t.http?.auth ? [`\`${t.http.auth.env}\``] : [])))].join(', ') || 'none are required'}.` : ''}
 
 ## Use with an MCP client
 

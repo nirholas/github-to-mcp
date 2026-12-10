@@ -93,11 +93,33 @@ export interface ConfidenceFactors {
   source: number;        // 0-1: reliability of source (README vs code comments)
 }
 
+/**
+ * An HTTP operation described by an OpenAPI document, in the form the generators
+ * need to emit a handler for it.
+ */
+export interface HttpCall {
+  method: string;
+  /** Path template, for example `/pets/{petId}` */
+  path: string;
+  /** Absolute base URL from the document's `servers`, when it declares one */
+  baseUrl?: string;
+  /** Arguments sent in the path, query string or headers, under their name in the document */
+  parameters: Array<{ name: string; in: 'path' | 'query' | 'header' }>;
+  /** JSON body. With `fields`, those arguments form the body; without, the argument `body` is the body. */
+  body?: { contentType: string; fields?: string[] };
+  /** Credential the operation needs, read from the environment variable `env` */
+  auth?: { kind: 'bearer' | 'basic' | 'header' | 'query' | 'cookie'; name?: string; env: string };
+}
+
 export interface ExtractedTool {
   name: string;
   description: string;
   inputSchema: any;
   implementation?: string;
+  /** Name of the function in `implementation` that the generated server dispatches to. Defaults to `name`. */
+  handler?: string;
+  /** For tools that wrap an HTTP operation: how the arguments become the request. */
+  http?: HttpCall;
   examples?: string[];
   source: {
     type: SourceType;

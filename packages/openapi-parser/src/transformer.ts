@@ -26,13 +26,31 @@ export interface McpToolDefinition {
       required: boolean;
       envVar?: string;
       headerName?: string;
+      /** HTTP auth scheme for `type: 'http'`, for example `bearer` or `basic` */
+      scheme?: string;
+      /** Where an `apiKey` goes: header, query or cookie */
+      in?: string;
     };
+    /** What a caller needs to turn the tool's arguments into the HTTP request */
+    request?: RequestPlan;
     pagination?: PaginationPattern;
     tags?: string[];
     deprecated?: boolean;
     isWebhook?: boolean;
   };
   examples?: OperationExample[];
+}
+
+export interface RequestPlan {
+  /** Absolute base URL from the document's `servers` (or `host` and `basePath`), when it declares one */
+  baseUrl?: string;
+  /** Arguments that travel in the path, query string or headers, by their name in the document */
+  parameters: Array<{ name: string; in: 'path' | 'query' | 'header' }>;
+  /**
+   * The JSON request body. With `fields`, those properties are top-level tool arguments and
+   * together form the body. Without, the whole body is the single argument `body`.
+   */
+  body?: { contentType: string; fields?: string[] };
 }
 
 export interface TransformOptions {
@@ -76,11 +94,15 @@ export class OpenApiTransformer {
     let authMeta: McpToolDefinition['metadata']['auth'] | undefined;
     if (endpoint.security && endpoint.security.length > 0) {
       const securityScheme = this.getSecurityScheme(endpoint.security[0].name);
+      // Swagger 2 spells HTTP basic auth as its own scheme type
+      const isSwaggerBasic = securityScheme?.type === 'basic';
       authMeta = {
-        type: securityScheme?.type || endpoint.security[0].name || 'unknown',
+        type: isSwaggerBasic ? 'http' : securityScheme?.type || endpoint.security[0].name || 'unknown',
         required: true,
         envVar: this.generateEnvVar(endpoint.security[0].name),
         headerName: securityScheme?.name,
+        scheme: isSwaggerBasic ? 'basic' : securityScheme?.scheme,
+        in: securityScheme?.in,
       };
     }
     
@@ -94,6 +116,7 @@ export class OpenApiTransformer {
           method: endpoint.method,
         },
         auth: authMeta,
+        request: this.generateRequestPlan(endpoint),
         pagination,
         tags: endpoint.tags,
         deprecated: endpoint.deprecated,
@@ -107,7 +130,53 @@ export class OpenApiTransformer {
    * Get security scheme from spec
    */
   private getSecurityScheme(name: string): any {
-    return this.spec.components?.securitySchemes?.[name];
+    const doc = this.spec as any;
+    return doc.components?.securitySchemes?.[name] ?? doc.securityDefinitions?.[name];
+  }
+
+  /**
+   * Work out how the tool's arguments map onto the HTTP request
+   */
+  private generateRequestPlan(endpoint: EndpointInfo): RequestPlan {
+    const parameters: RequestPlan['parameters'] = [];
+    for (const param of endpoint.parameters) {
+      if (param.in !== 'path' && param.in !== 'query' && param.in !== 'header') continue;
+      if (param.in === 'header' && this.isAuthHeader(param.name)) continue;
+      parameters.push({ name: param.name, in: param.in });
+    }
+
+    const plan: RequestPlan = { baseUrl: this.getBaseUrl(), parameters };
+
+    const jsonContent = endpoint.requestBody?.content['application/json'];
+    if (jsonContent?.schema) {
+      plan.body = this.shouldFlattenRequestBody(jsonContent.schema)
+        ? { contentType: 'application/json', fields: Object.keys(jsonContent.schema.properties) }
+        : { contentType: 'application/json' };
+    }
+
+    return plan;
+  }
+
+  /**
+   * Absolute base URL the document declares for its API, if any
+   */
+  private getBaseUrl(): string | undefined {
+    const doc = this.spec as any;
+    const server = doc.servers?.[0];
+    let url: string | undefined;
+
+    if (server?.url) {
+      url = String(server.url).replace(/\{([^}]+)\}/g, (match: string, key: string) =>
+        server.variables?.[key]?.default !== undefined ? String(server.variables[key].default) : match
+      );
+    } else if (doc.host) {
+      const scheme = Array.isArray(doc.schemes) && doc.schemes.length > 0 && !doc.schemes.includes('https')
+        ? doc.schemes[0]
+        : 'https';
+      url = `${scheme}://${doc.host}${doc.basePath ?? ''}`;
+    }
+
+    return url && /^https?:\/\//i.test(url) ? url.replace(/\/+$/, '') : undefined;
   }
 
   /**

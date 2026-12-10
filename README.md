@@ -367,6 +367,7 @@ When an OpenAPI specification is found:
 2. Parse the specification (Swagger 2.0, OpenAPI 3.0 and 3.1) and extract each endpoint as a potential tool
 3. Convert path parameters, query parameters, and request bodies to tool input schemas
 4. Generate descriptions from operation summaries and descriptions
+5. Emit a handler for each tool that makes the HTTP request: path, query and header parameters, a JSON body, the base URL from `servers` (override with `API_BASE_URL`) and the credential from an environment variable (for example `SHOPKEY_TOKEN` for a scheme named `shopKey`)
 
 </details>
 
@@ -913,7 +914,7 @@ Provide a `GITHUB_TOKEN` to increase rate limits.
 - TypeScript output is the most mature
 - Python output is functional but may require minor edits
 - Only `.ts`, `.js` and `.py` source files are scanned for tools
-- Tools extracted from OpenAPI specs carry typed input schemas, but the generator does not emit HTTP call code for them yet, so calling one in a generated server fails. The universal, README, code and GraphQL tools include handlers.
+- Tools extracted from OpenAPI specs make the HTTP request the operation describes (method, path, query and header parameters, JSON body). They call the server named in the spec, or the host in `API_BASE_URL`, and read credentials from environment variables such as `<SCHEME>_TOKEN`. Webhooks are skipped, and request bodies that are not JSON are not sent.
 
 </details>
 
