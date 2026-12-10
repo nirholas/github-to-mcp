@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Share2, Copy, Check, Link2, Code2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { buildPlaygroundQuery } from '@/lib/playground-url';
 import type { TransportConfig, CapabilityTab } from './types';
 
 export interface ShareButtonProps {
@@ -34,34 +35,12 @@ function generateShareUrl(
   selectedToolName?: string
 ): string {
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-  const params = new URLSearchParams();
-
-  if (transportConfig) {
-    params.set('transport', transportConfig.type);
-
-    if (transportConfig.type === 'stdio') {
-      params.set('command', transportConfig.command);
-      if (transportConfig.args?.length) {
-        params.set('args', transportConfig.args.join(','));
-      }
-    } else if (transportConfig.type === 'sse' || transportConfig.type === 'streamable-http') {
-      params.set('url', transportConfig.url);
-      if (transportConfig.headers) {
-        params.set('headers', encodeURIComponent(JSON.stringify(transportConfig.headers)));
-      }
-    }
-  }
-
-  if (activeTab && activeTab !== 'tools') {
-    params.set('tab', activeTab);
-  }
-
-  if (selectedToolName) {
-    params.set('tool', selectedToolName);
-  }
-
-  const queryString = params.toString();
-  return queryString ? `${baseUrl}/playground/v2?${queryString}` : `${baseUrl}/playground/v2`;
+  const query = buildPlaygroundQuery({
+    transport: transportConfig,
+    tab: activeTab,
+    tool: selectedToolName,
+  });
+  return query ? `${baseUrl}/playground/v2?${query}` : `${baseUrl}/playground/v2`;
 }
 
 /**
@@ -95,6 +74,11 @@ export default function ShareButton({
   const [isOpen, setIsOpen] = useState(false);
   const [copiedType, setCopiedType] = useState<'url' | 'embed' | null>(null);
 
+  const hasSecrets = Boolean(
+    transportConfig &&
+      (('headers' in transportConfig && transportConfig.headers && Object.keys(transportConfig.headers).length > 0) ||
+        ('env' in transportConfig && transportConfig.env && Object.keys(transportConfig.env).length > 0)),
+  );
   const shareUrl = generateShareUrl(transportConfig, activeTab, selectedToolName);
   const embedCode = generateEmbedCode(transportConfig, activeTab, selectedToolName);
 
@@ -227,8 +211,11 @@ export default function ShareButton({
               </div>
 
               {/* Info */}
-              <p className="mt-4 text-xs text-neutral-600">
-                Share this URL to let others use the same transport configuration.
+              <p className="mt-4 text-xs text-neutral-500">
+                Share this URL to let others open the same server address, tab and tool.
+                {hasSecrets
+                  ? ' Request headers and environment values are not included in the link. Whoever opens it must enter their own.'
+                  : ''}
               </p>
             </motion.div>
           </>

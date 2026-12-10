@@ -6,6 +6,11 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { McpSandbox } from '@/lib/mcp-sandbox';
+import {
+  isLocalExecutionAllowed,
+  LOCAL_EXECUTION_DISABLED_CODE,
+  LOCAL_EXECUTION_DISABLED_MESSAGE,
+} from '@/lib/playground-policy';
 
 interface ConnectRequestBody {
   generatedCode: string;
@@ -24,6 +29,7 @@ interface ConnectResponse {
     };
   }>;
   error?: string;
+  code?: string;
 }
 
 function validateRequest(body: unknown): body is ConnectRequestBody {
@@ -37,6 +43,21 @@ function validateRequest(body: unknown): body is ConnectRequestBody {
  * Connect to an MCP server and return available tools
  */
 export async function POST(request: NextRequest): Promise<NextResponse<ConnectResponse>> {
+  // The sandbox writes the posted code to a file and runs it on this machine, so on a public host
+  // it is switched off (see lib/playground-policy.ts).
+  if (!isLocalExecutionAllowed()) {
+    return NextResponse.json(
+      {
+        success: false,
+        sessionId: '',
+        tools: [],
+        error: LOCAL_EXECUTION_DISABLED_MESSAGE,
+        code: LOCAL_EXECUTION_DISABLED_CODE,
+      },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await request.json().catch(() => null);
 

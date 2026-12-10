@@ -55,6 +55,20 @@ export class ValidationError extends ApiError {
 }
 
 /**
+ * Forbidden Error - thrown when this host does not allow what was asked
+ * Status Code: 403 Forbidden
+ */
+export class ForbiddenError extends ApiError {
+  readonly statusCode = 403;
+  readonly code: string;
+
+  constructor(message: string, code = 'FORBIDDEN') {
+    super(message);
+    this.code = code;
+  }
+}
+
+/**
  * Not Found Error - thrown when a requested resource doesn't exist
  * Status Code: 404 Not Found
  */

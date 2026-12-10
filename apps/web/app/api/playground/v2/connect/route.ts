@@ -10,6 +10,8 @@ import {
   handleApiError,
   createSuccessResponse,
   McpConnectionError,
+  ValidationError,
+  ForbiddenError,
   validateConnectRequest,
   applyMiddleware,
   corsPreflightResponse,
@@ -18,6 +20,7 @@ import {
   withRequestId,
 } from '@/lib/api';
 import type { ConnectResponseData } from '@/lib/api';
+import { LocalExecutionDisabledError, PrivateAddressError } from '@/lib/playground-policy';
 
 const PATH = '/api/playground/v2/connect';
 
@@ -35,7 +38,6 @@ export async function OPTIONS(): Promise<NextResponse> {
  *
  * Request body:
  * - transport: TransportConfig (required) - The transport configuration
- * - generatedCode: string (optional) - Generated code to run as stdio server
  *
  * Response:
  * - success: boolean
@@ -59,10 +61,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Create session with MCP server
     const sessionManager = SessionManager.getInstance();
 
+    if (generatedCode !== undefined) {
+      throw new ValidationError(
+        'generatedCode is not accepted here. Run the generated server yourself (npx tsx <name>-mcp-server.ts) ' +
+          'and connect with an http, sse or stdio transport.'
+      );
+    }
+
     let session;
     try {
-      session = await sessionManager.createSession(transport, generatedCode);
+      session = await sessionManager.createSession(transport);
     } catch (error) {
+      if (error instanceof LocalExecutionDisabledError || error instanceof PrivateAddressError) {
+        throw new ForbiddenError(error.message, error.code);
+      }
       throw new McpConnectionError(
         `Failed to connect to MCP server: ${error instanceof Error ? error.message : 'Unknown error'}`,
         {

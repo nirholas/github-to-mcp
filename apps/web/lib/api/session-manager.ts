@@ -1,10 +1,27 @@
 /**
- * Mock Session Manager
+ * Session Manager
  *
- * Temporary mock implementation for MCP session management.
- * TODO: Replace with actual MCP client integration when ready.
+ * Holds one live connection to a real MCP server per playground session, using the official
+ * @modelcontextprotocol/sdk client. Every tool, resource and prompt answer comes from the server
+ * the session is connected to; nothing is simulated.
+ *
+ * Transports:
+ * - http (streamable HTTP) and sse connect to a URL. A URL on the host's own network is refused
+ *   unless the host allows local execution (see lib/playground-policy.ts).
+ * - stdio starts a process on this machine, so it is refused unless the host allows local execution.
  */
 
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
+
+import {
+  assertReachablePublicUrl,
+  isLocalExecutionAllowed,
+  LocalExecutionDisabledError,
+} from '../playground-policy';
 import type {
   McpCapabilities,
   McpServerInfo,
@@ -15,6 +32,7 @@ import type {
   McpPrompt,
   McpPromptMessage,
   McpToolResult,
+  McpToolResultContent,
   SessionInfo,
 } from './types';
 import type { TransportConfig } from './validation';
@@ -26,12 +44,16 @@ import type { TransportConfig } from './validation';
 interface InternalSession {
   id: string;
   transport: TransportConfig;
+  client: Client;
   capabilities: McpCapabilities;
   serverInfo: McpServerInfo;
   tools: McpTool[];
-  resources: McpResource[];
-  resourceTemplates: McpResourceTemplate[];
-  prompts: McpPrompt[];
+  resourceCount: number;
+  promptCount: number;
+  /** Lines the server wrote to stderr (stdio only), oldest first. */
+  stderr: string[];
+  /** Total stderr lines ever seen, so a caller can ask for the lines since a point in time. */
+  stderrSeen: number;
   createdAt: Date;
   lastActivityAt: Date;
   status: 'active' | 'disconnected' | 'error';
@@ -55,136 +77,18 @@ interface PromptResult {
 }
 
 // ============================================================================
-// Mock Data
-// ============================================================================
-
-const MOCK_TOOLS: McpTool[] = [
-  {
-    name: 'echo',
-    description: 'Echoes the input message',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        message: {
-          type: 'string',
-          description: 'The message to echo',
-        },
-      },
-      required: ['message'],
-    },
-  },
-  {
-    name: 'add',
-    description: 'Adds two numbers together',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        a: {
-          type: 'number',
-          description: 'First number',
-        },
-        b: {
-          type: 'number',
-          description: 'Second number',
-        },
-      },
-      required: ['a', 'b'],
-    },
-  },
-  {
-    name: 'get_weather',
-    description: 'Gets the current weather for a location',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        location: {
-          type: 'string',
-          description: 'City name or coordinates',
-        },
-        units: {
-          type: 'string',
-          enum: ['celsius', 'fahrenheit'],
-          description: 'Temperature units',
-          default: 'celsius',
-        },
-      },
-      required: ['location'],
-    },
-  },
-];
-
-const MOCK_RESOURCES: McpResource[] = [
-  {
-    uri: 'file:///config.json',
-    name: 'Configuration',
-    description: 'Application configuration file',
-    mimeType: 'application/json',
-  },
-  {
-    uri: 'file:///readme.md',
-    name: 'README',
-    description: 'Project documentation',
-    mimeType: 'text/markdown',
-  },
-  {
-    uri: 'db://users/schema',
-    name: 'Users Schema',
-    description: 'Database schema for users table',
-    mimeType: 'application/json',
-  },
-];
-
-const MOCK_RESOURCE_TEMPLATES: McpResourceTemplate[] = [
-  {
-    uriTemplate: 'file:///{path}',
-    name: 'File',
-    description: 'Read any file by path',
-  },
-  {
-    uriTemplate: 'db://{table}/schema',
-    name: 'Database Schema',
-    description: 'Get schema for a database table',
-  },
-];
-
-const MOCK_PROMPTS: McpPrompt[] = [
-  {
-    name: 'greeting',
-    description: 'Generates a personalized greeting',
-    arguments: [
-      { name: 'name', description: 'The name of the person to greet', required: true },
-      { name: 'style', description: 'Greeting style: formal or casual', required: false },
-    ],
-  },
-  {
-    name: 'summarize',
-    description: 'Creates a summary of the provided text',
-    arguments: [
-      { name: 'text', description: 'The text to summarize', required: true },
-      { name: 'maxLength', description: 'Maximum length in words', required: false },
-    ],
-  },
-  {
-    name: 'code_review',
-    description: 'Reviews code and provides feedback',
-    arguments: [
-      { name: 'code', description: 'The code to review', required: true },
-      { name: 'language', description: 'Programming language', required: false },
-      { name: 'focus', description: 'Area to focus on', required: false },
-    ],
-  },
-];
-
-// ============================================================================
-// Session Storage
+// Limits
 // ============================================================================
 
 const sessions = new Map<string, InternalSession>();
 const serverStartTime = Date.now();
 
-// Session cleanup interval (5 minutes)
-const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes
-const CLEANUP_INTERVAL = 5 * 60 * 1000; // 5 minutes
+const SESSION_TIMEOUT = 30 * 60 * 1000;
+const CLEANUP_INTERVAL = 5 * 60 * 1000;
+const CONNECT_TIMEOUT = 20 * 1000;
+const REQUEST_TIMEOUT = 60 * 1000;
+const MAX_SESSIONS = 25;
+const MAX_STDERR_LINES = 500;
 
 let cleanupTimer: NodeJS.Timeout | null = null;
 
@@ -196,15 +100,52 @@ function startCleanupTimer(): void {
     for (const [id, session] of sessions.entries()) {
       if (now - session.lastActivityAt.getTime() > SESSION_TIMEOUT) {
         sessions.delete(id);
-        console.log(`[SessionManager] Cleaned up expired session: ${id}`);
+        void session.client.close().catch(() => undefined);
       }
     }
   }, CLEANUP_INTERVAL);
 
-  // Don't block process exit
   if (cleanupTimer.unref) {
     cleanupTimer.unref();
   }
+}
+
+// ============================================================================
+// Mapping from SDK results to the playground API types
+// ============================================================================
+
+function mapContents(contents: Array<Record<string, unknown>>): McpResourceContents[] {
+  return contents.map((c) => ({
+    uri: String(c.uri),
+    ...(typeof c.mimeType === 'string' ? { mimeType: c.mimeType } : {}),
+    ...(typeof c.text === 'string' ? { text: c.text } : {}),
+    ...(typeof c.blob === 'string' ? { blob: c.blob } : {}),
+  }));
+}
+
+/** Content types the API has no field for (audio, resource links) are passed through as their JSON. */
+function mapToolContent(item: Record<string, unknown>): McpToolResultContent {
+  switch (item.type) {
+    case 'text':
+      return { type: 'text', text: String(item.text ?? '') };
+    case 'image':
+      return { type: 'image', data: String(item.data ?? ''), mimeType: String(item.mimeType ?? '') };
+    case 'resource': {
+      const [resource] = mapContents([item.resource as Record<string, unknown>]);
+      return { type: 'resource', resource };
+    }
+    default:
+      return { type: 'text', text: JSON.stringify(item, null, 2) };
+  }
+}
+
+function mapPromptContent(content: Record<string, unknown>): McpPromptMessage['content'] {
+  const mapped = mapToolContent(content);
+  return { ...mapped };
+}
+
+function describeConnectError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 // ============================================================================
@@ -226,51 +167,162 @@ class SessionManagerImpl {
   }
 
   /**
-   * Creates a new session with the given transport configuration
+   * Connects to the MCP server the transport describes and keeps the connection as a session.
+   * Rejects when the server cannot be reached or does not speak MCP, or when the host does not
+   * allow the transport (see lib/playground-policy.ts).
    */
-  async createSession(
-    transport: TransportConfig,
-    _generatedCode?: string
-  ): Promise<CreateSessionResult> {
-    // Simulate connection delay
-    await this.delay(50 + Math.random() * 100);
+  async createSession(transport: TransportConfig): Promise<CreateSessionResult> {
+    if (sessions.size >= MAX_SESSIONS) {
+      throw new Error(
+        `This host already holds ${MAX_SESSIONS} playground connections. Disconnect one and try again.`
+      );
+    }
 
-    const sessionId = `session_${crypto.randomUUID()}`;
+    const stderrLines: string[] = [];
+    let stderrSeen = 0;
+    const sdkTransport = await this.buildTransport(transport, (line) => {
+      stderrSeen += 1;
+      stderrLines.push(line);
+      if (stderrLines.length > MAX_STDERR_LINES) stderrLines.shift();
+    });
 
+    const client = new Client({ name: 'github-to-mcp-playground', version: '1.0.0' });
+    try {
+      await client.connect(sdkTransport, { timeout: CONNECT_TIMEOUT });
+    } catch (error) {
+      await client.close().catch(() => undefined);
+      const detail = stderrLines.length ? ` Server output: ${stderrLines.slice(-5).join(' | ')}` : '';
+      throw new Error(`${describeConnectError(error)}${detail}`);
+    }
+
+    const serverCapabilities = client.getServerCapabilities() ?? {};
+    const version = client.getServerVersion();
     const capabilities: McpCapabilities = {
-      tools: { listChanged: true },
-      resources: { subscribe: false, listChanged: true },
-      prompts: { listChanged: true },
+      ...(serverCapabilities.tools ? { tools: { listChanged: !!serverCapabilities.tools.listChanged } } : {}),
+      ...(serverCapabilities.resources
+        ? {
+            resources: {
+              subscribe: !!serverCapabilities.resources.subscribe,
+              listChanged: !!serverCapabilities.resources.listChanged,
+            },
+          }
+        : {}),
+      ...(serverCapabilities.prompts ? { prompts: { listChanged: !!serverCapabilities.prompts.listChanged } } : {}),
+      ...(serverCapabilities.logging ? { logging: {} } : {}),
+      ...(serverCapabilities.experimental ? { experimental: serverCapabilities.experimental } : {}),
     };
-
     const serverInfo: McpServerInfo = {
-      name: `mock-${transport.type}-server`,
-      version: '1.0.0',
-      protocolVersion: '2024-11-05',
+      name: version?.name ?? 'unknown',
+      version: version?.version ?? 'unknown',
+      ...(sdkTransport instanceof StreamableHTTPClientTransport && sdkTransport.protocolVersion
+        ? { protocolVersion: sdkTransport.protocolVersion }
+        : {}),
     };
 
+    const tools = serverCapabilities.tools ? await this.fetchTools(client) : [];
+    const resourceCount = serverCapabilities.resources ? await this.countResources(client) : 0;
+    const promptCount = serverCapabilities.prompts ? await this.countPrompts(client) : 0;
+
+    const id = `session_${crypto.randomUUID()}`;
     const session: InternalSession = {
-      id: sessionId,
+      id,
       transport,
+      client,
       capabilities,
       serverInfo,
-      tools: MOCK_TOOLS,
-      resources: MOCK_RESOURCES,
-      resourceTemplates: MOCK_RESOURCE_TEMPLATES,
-      prompts: MOCK_PROMPTS,
+      tools,
+      resourceCount,
+      promptCount,
+      stderr: stderrLines,
+      get stderrSeen() {
+        return stderrSeen;
+      },
       createdAt: new Date(),
       lastActivityAt: new Date(),
       status: 'active',
     };
-
-    sessions.set(sessionId, session);
-
-    return {
-      id: sessionId,
-      capabilities,
-      serverInfo,
-      tools: MOCK_TOOLS,
+    client.onclose = () => {
+      session.status = 'disconnected';
     };
+    sessions.set(id, session);
+
+    return { id, capabilities, serverInfo, tools };
+  }
+
+  private async buildTransport(
+    config: TransportConfig,
+    onStderr: (line: string) => void
+  ): Promise<Transport> {
+    const allowLocal = isLocalExecutionAllowed();
+
+    if (config.type === 'stdio') {
+      if (!allowLocal) {
+        throw new LocalExecutionDisabledError('stdio connections are disabled on this host.');
+      }
+      const stdio = new StdioClientTransport({
+        command: config.command,
+        args: config.args,
+        env: config.env,
+        cwd: config.cwd,
+        stderr: 'pipe',
+      });
+      let partial = '';
+      stdio.stderr?.on('data', (chunk: Buffer) => {
+        const lines = (partial + chunk.toString('utf8')).split('\n');
+        partial = lines.pop() ?? '';
+        for (const line of lines) if (line.trim()) onStderr(line);
+      });
+      return stdio;
+    }
+
+    await assertReachablePublicUrl(config.url, { allowPrivate: allowLocal });
+    const url = new URL(config.url);
+    const requestInit = config.headers ? { headers: config.headers } : undefined;
+    return config.type === 'sse'
+      ? new SSEClientTransport(url, { requestInit })
+      : new StreamableHTTPClientTransport(url, { requestInit });
+  }
+
+  private async fetchTools(client: Client): Promise<McpTool[]> {
+    const tools: McpTool[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await client.listTools(cursor ? { cursor } : undefined, { timeout: REQUEST_TIMEOUT });
+      for (const t of page.tools) {
+        tools.push({
+          name: t.name,
+          ...(t.description ? { description: t.description } : {}),
+          inputSchema: t.inputSchema as McpTool['inputSchema'],
+        });
+      }
+      cursor = page.nextCursor;
+    } while (cursor);
+    return tools;
+  }
+
+  private async countResources(client: Client): Promise<number> {
+    try {
+      return (await client.listResources(undefined, { timeout: REQUEST_TIMEOUT })).resources.length;
+    } catch {
+      return 0;
+    }
+  }
+
+  private async countPrompts(client: Client): Promise<number> {
+    try {
+      return (await client.listPrompts(undefined, { timeout: REQUEST_TIMEOUT })).prompts.length;
+    } catch {
+      return 0;
+    }
+  }
+
+  private require(sessionId: string): InternalSession {
+    const session = sessions.get(sessionId);
+    if (!session) {
+      throw new Error(`Session not found: ${sessionId}`);
+    }
+    session.lastActivityAt = new Date();
+    return session;
   }
 
   /**
@@ -285,18 +337,20 @@ class SessionManagerImpl {
   }
 
   /**
-   * Deletes a session
+   * Closes the connection and forgets the session
    */
   async deleteSession(sessionId: string): Promise<boolean> {
-    await this.delay(20);
-    return sessions.delete(sessionId);
+    const session = sessions.get(sessionId);
+    if (!session) return false;
+    sessions.delete(sessionId);
+    await session.client.close().catch(() => undefined);
+    return true;
   }
 
   /**
    * Lists all active sessions
    */
   async listSessions(): Promise<SessionInfo[]> {
-    await this.delay(20);
     return Array.from(sessions.values()).map((s) => ({
       id: s.id,
       transport: s.transport,
@@ -306,19 +360,19 @@ class SessionManagerImpl {
       lastActivityAt: s.lastActivityAt.toISOString(),
       status: s.status,
       toolCount: s.tools.length,
-      resourceCount: s.resources.length,
-      promptCount: s.prompts.length,
+      resourceCount: s.resourceCount,
+      promptCount: s.promptCount,
     }));
   }
 
   /**
-   * Deletes all sessions
+   * Closes every connection
    */
   async deleteAllSessions(): Promise<number> {
-    await this.delay(20);
-    const count = sessions.size;
+    const all = Array.from(sessions.values());
     sessions.clear();
-    return count;
+    await Promise.all(all.map((s) => s.client.close().catch(() => undefined)));
+    return all.length;
   }
 
   /**
@@ -329,252 +383,152 @@ class SessionManagerImpl {
   }
 
   /**
-   * Lists tools for a session
+   * Lists the tools the server offers now
    */
   async listTools(sessionId: string): Promise<McpTool[]> {
-    const session = await this.getSession(sessionId);
-    if (!session) {
-      throw new Error(`Session not found: ${sessionId}`);
-    }
-    await this.delay(30);
+    const session = this.require(sessionId);
+    if (!session.capabilities.tools) return [];
+    session.tools = await this.fetchTools(session.client);
     return session.tools;
   }
 
   /**
-   * Executes a tool
+   * Calls a tool on the connected server. The result is what the server returned; `logs` holds the
+   * lines the server wrote to stderr during the call (stdio only, empty over HTTP and SSE).
    */
   async executeTool(
     sessionId: string,
     toolName: string,
     params: Record<string, unknown>
   ): Promise<ToolExecutionResult> {
-    const session = await this.getSession(sessionId);
-    if (!session) {
-      throw new Error(`Session not found: ${sessionId}`);
+    const session = this.require(sessionId);
+
+    if (!session.tools.some((t) => t.name === toolName)) {
+      session.tools = session.capabilities.tools ? await this.fetchTools(session.client) : [];
+      if (!session.tools.some((t) => t.name === toolName)) {
+        throw new Error(`Tool not found: ${toolName}`);
+      }
     }
 
-    const tool = session.tools.find((t) => t.name === toolName);
-    if (!tool) {
-      throw new Error(`Tool not found: ${toolName}`);
-    }
+    const seenBefore = session.stderrSeen;
+    const response = await session.client.callTool(
+      { name: toolName, arguments: params },
+      undefined,
+      { timeout: REQUEST_TIMEOUT }
+    );
 
-    // Simulate execution delay
-    await this.delay(100 + Math.random() * 200);
+    const content = Array.isArray(response.content)
+      ? (response.content as Array<Record<string, unknown>>).map(mapToolContent)
+      : [{ type: 'text' as const, text: JSON.stringify(response.structuredContent ?? response, null, 2) }];
+    const result: McpToolResult = { content, ...(response.isError ? { isError: true } : {}) };
 
-    const logs: string[] = [
-      `[${new Date().toISOString()}] Executing tool: ${toolName}`,
-      `[${new Date().toISOString()}] Parameters: ${JSON.stringify(params)}`,
-    ];
-
-    let result: McpToolResult;
-
-    switch (toolName) {
-      case 'echo': {
-        const message = String(params.message || '');
-        logs.push(`[${new Date().toISOString()}] Echo complete`);
-        result = { content: [{ type: 'text', text: message }] };
-        break;
-      }
-      case 'add': {
-        const a = Number(params.a) || 0;
-        const b = Number(params.b) || 0;
-        const sum = a + b;
-        logs.push(`[${new Date().toISOString()}] Calculation: ${a} + ${b} = ${sum}`);
-        result = { content: [{ type: 'text', text: String(sum) }] };
-        break;
-      }
-      case 'get_weather': {
-        const location = String(params.location || 'Unknown');
-        const units = String(params.units || 'celsius');
-        const temp = units === 'celsius' ? 22 : 72;
-        logs.push(`[${new Date().toISOString()}] Fetched weather for: ${location}`);
-        result = {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify({
-                location,
-                temperature: temp,
-                units,
-                condition: 'Sunny',
-                humidity: 45,
-              }),
-            },
-          ],
-        };
-        break;
-      }
-      default:
-        throw new Error(`Unknown tool: ${toolName}`);
-    }
-
-    logs.push(`[${new Date().toISOString()}] Execution complete`);
+    const fresh = Math.min(session.stderrSeen - seenBefore, session.stderr.length);
+    const logs = fresh > 0 ? session.stderr.slice(-fresh) : [];
     return { result, logs };
   }
 
   /**
-   * Lists resources for a session
+   * Lists the server's resources and resource templates
    */
   async listResources(
     sessionId: string
   ): Promise<{ resources: McpResource[]; resourceTemplates: McpResourceTemplate[] }> {
-    const session = await this.getSession(sessionId);
-    if (!session) {
-      throw new Error(`Session not found: ${sessionId}`);
+    const session = this.require(sessionId);
+    if (!session.capabilities.resources) {
+      return { resources: [], resourceTemplates: [] };
     }
-    await this.delay(30);
-    return {
-      resources: session.resources,
-      resourceTemplates: session.resourceTemplates,
-    };
+
+    const resources: McpResource[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await session.client.listResources(cursor ? { cursor } : undefined, { timeout: REQUEST_TIMEOUT });
+      for (const r of page.resources) {
+        resources.push({
+          uri: r.uri,
+          name: r.name,
+          ...(r.description ? { description: r.description } : {}),
+          ...(r.mimeType ? { mimeType: r.mimeType } : {}),
+        });
+      }
+      cursor = page.nextCursor;
+    } while (cursor);
+
+    const resourceTemplates: McpResourceTemplate[] = [];
+    try {
+      cursor = undefined;
+      do {
+        const page = await session.client.listResourceTemplates(cursor ? { cursor } : undefined, {
+          timeout: REQUEST_TIMEOUT,
+        });
+        for (const t of page.resourceTemplates) {
+          resourceTemplates.push({
+            uriTemplate: t.uriTemplate,
+            name: t.name,
+            ...(t.description ? { description: t.description } : {}),
+            ...(t.mimeType ? { mimeType: t.mimeType } : {}),
+          });
+        }
+        cursor = page.nextCursor;
+      } while (cursor);
+    } catch {
+      // Templates are optional: a server may list resources and not implement templates/list.
+    }
+
+    session.resourceCount = resources.length;
+    return { resources, resourceTemplates };
   }
 
   /**
-   * Reads a resource
+   * Reads a resource from the connected server
    */
   async readResource(sessionId: string, uri: string): Promise<McpResourceContents[]> {
-    const session = await this.getSession(sessionId);
-    if (!session) {
-      throw new Error(`Session not found: ${sessionId}`);
-    }
-
-    await this.delay(50 + Math.random() * 100);
-
-    switch (uri) {
-      case 'file:///config.json':
-        return [
-          {
-            uri,
-            mimeType: 'application/json',
-            text: JSON.stringify(
-              {
-                name: 'my-app',
-                version: '1.0.0',
-                settings: { debug: true, maxConnections: 100 },
-              },
-              null,
-              2
-            ),
-          },
-        ];
-      case 'file:///readme.md':
-        return [
-          {
-            uri,
-            mimeType: 'text/markdown',
-            text: '# My Application\n\nThis is a sample application.\n\n## Features\n\n- Feature 1\n- Feature 2\n- Feature 3\n',
-          },
-        ];
-      case 'db://users/schema':
-        return [
-          {
-            uri,
-            mimeType: 'application/json',
-            text: JSON.stringify(
-              {
-                table: 'users',
-                columns: [
-                  { name: 'id', type: 'integer', primaryKey: true },
-                  { name: 'email', type: 'varchar(255)', unique: true },
-                  { name: 'name', type: 'varchar(100)' },
-                  { name: 'created_at', type: 'timestamp' },
-                ],
-              },
-              null,
-              2
-            ),
-          },
-        ];
-      default:
-        throw new Error(`Resource not found: ${uri}`);
-    }
+    const session = this.require(sessionId);
+    const response = await session.client.readResource({ uri }, { timeout: REQUEST_TIMEOUT });
+    return mapContents(response.contents as Array<Record<string, unknown>>);
   }
 
   /**
-   * Lists prompts for a session
+   * Lists the server's prompts
    */
   async listPrompts(sessionId: string): Promise<McpPrompt[]> {
-    const session = await this.getSession(sessionId);
-    if (!session) {
-      throw new Error(`Session not found: ${sessionId}`);
-    }
-    await this.delay(30);
-    return session.prompts;
+    const session = this.require(sessionId);
+    if (!session.capabilities.prompts) return [];
+
+    const prompts: McpPrompt[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await session.client.listPrompts(cursor ? { cursor } : undefined, { timeout: REQUEST_TIMEOUT });
+      for (const p of page.prompts) {
+        prompts.push({
+          name: p.name,
+          ...(p.description ? { description: p.description } : {}),
+          ...(p.arguments ? { arguments: p.arguments } : {}),
+        });
+      }
+      cursor = page.nextCursor;
+    } while (cursor);
+
+    session.promptCount = prompts.length;
+    return prompts;
   }
 
   /**
-   * Gets a prompt with arguments
+   * Gets a prompt, filled with the arguments, from the connected server
    */
   async getPrompt(
     sessionId: string,
     name: string,
     args?: Record<string, string>
   ): Promise<PromptResult> {
-    const session = await this.getSession(sessionId);
-    if (!session) {
-      throw new Error(`Session not found: ${sessionId}`);
-    }
-
-    const prompt = session.prompts.find((p) => p.name === name);
-    if (!prompt) {
-      throw new Error(`Prompt not found: ${name}`);
-    }
-
-    await this.delay(50 + Math.random() * 100);
-
-    switch (name) {
-      case 'greeting': {
-        const personName = args?.name || 'Friend';
-        const style = args?.style || 'casual';
-        const greetingText =
-          style === 'formal'
-            ? `Good day, ${personName}. I hope this message finds you well.`
-            : `Hey ${personName}! How's it going?`;
-
-        return {
-          description: 'A personalized greeting message',
-          messages: [
-            { role: 'user', content: { type: 'text', text: `Generate a ${style} greeting for ${personName}` } },
-            { role: 'assistant', content: { type: 'text', text: greetingText } },
-          ],
-        };
-      }
-      case 'summarize': {
-        const text = args?.text || 'No text provided';
-        const maxLength = args?.maxLength || '100';
-        return {
-          description: 'Summarize the provided text',
-          messages: [
-            {
-              role: 'user',
-              content: {
-                type: 'text',
-                text: `Please summarize the following text in at most ${maxLength} words:\n\n${text}`,
-              },
-            },
-          ],
-        };
-      }
-      case 'code_review': {
-        const code = args?.code || '// No code provided';
-        const language = args?.language || 'unknown';
-        const focus = args?.focus || 'general';
-        return {
-          description: 'Code review prompt',
-          messages: [
-            {
-              role: 'user',
-              content: {
-                type: 'text',
-                text: `Please review the following ${language} code with a focus on ${focus}:\n\n\`\`\`${language}\n${code}\n\`\`\``,
-              },
-            },
-          ],
-        };
-      }
-      default:
-        throw new Error(`Unknown prompt: ${name}`);
-    }
+    const session = this.require(sessionId);
+    const response = await session.client.getPrompt({ name, arguments: args }, { timeout: REQUEST_TIMEOUT });
+    return {
+      ...(response.description ? { description: response.description } : {}),
+      messages: response.messages.map((m) => ({
+        role: m.role,
+        content: mapPromptContent(m.content as Record<string, unknown>),
+      })),
+    };
   }
 
   /**
@@ -582,10 +536,6 @@ class SessionManagerImpl {
    */
   getUptime(): number {
     return Math.floor((Date.now() - serverStartTime) / 1000);
-  }
-
-  private delay(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
 

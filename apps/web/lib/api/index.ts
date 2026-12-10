@@ -8,6 +8,7 @@
 export {
   ApiError,
   ValidationError,
+  ForbiddenError,
   NotFoundError,
   McpConnectionError,
   McpExecutionError,

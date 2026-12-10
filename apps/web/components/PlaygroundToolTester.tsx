@@ -17,10 +17,10 @@ import type { ExecuteToolResult } from '@/hooks/use-mcp-execution';
 
 interface PlaygroundToolTesterProps {
   tool: Tool;
-  /** Handler for executing the tool. If not provided, mock execution is used in demo mode */
+  /** Runs the tool on the connected MCP server. Without it nothing can run, and Execute stays off. */
   onExecute?: (tool: Tool, params: Record<string, unknown>) => Promise<ExecuteToolResult | unknown>;
-  /** Whether we're in demo mode (not connected to real server) */
-  isDemoMode?: boolean;
+  /** Why Execute is off when onExecute is not provided (shown under the button). */
+  unavailableReason?: string;
   /** Whether an execution is currently in progress */
   isExecuting?: boolean;
   className?: string;
@@ -39,7 +39,7 @@ interface SchemaProperty {
 export default function PlaygroundToolTester({
   tool,
   onExecute,
-  isDemoMode = false,
+  unavailableReason,
   isExecuting: externalIsExecuting,
   className = '',
 }: PlaygroundToolTesterProps) {
@@ -82,6 +82,7 @@ export default function PlaygroundToolTester({
   }, []);
 
   const handleExecute = useCallback(async () => {
+    if (!onExecute) return;
     setInternalIsExecuting(true);
     setError(null);
     setResult(null);
@@ -90,39 +91,21 @@ export default function PlaygroundToolTester({
     const startTime = Date.now();
 
     try {
-      if (!onExecute || isDemoMode) {
-        // Mock execution for demo mode
-        await new Promise(resolve => setTimeout(resolve, 800 + Math.random() * 400));
-        
-        const mockResult = {
-          success: true,
-          tool: tool.name,
-          params: params,
-          response: {
-            message: `[Demo] Successfully executed ${tool.name}`,
-            timestamp: new Date().toISOString(),
-            data: Object.keys(params).length > 0 ? params : { example: 'result' },
-          },
-        };
-        setResult(mockResult);
-        setExecutionTime(Date.now() - startTime);
-      } else {
-        // Real execution via the provided handler
-        const response = await onExecute(tool, params);
-        
-        // Handle ExecuteToolResult type
-        if (response && typeof response === 'object' && 'success' in response) {
-          const execResult = response as ExecuteToolResult;
-          if (!execResult.success && execResult.error) {
-            setError(execResult.error);
-          } else {
-            setResult(execResult.result ?? execResult);
-          }
-          setExecutionTime(execResult.executionTime || (Date.now() - startTime));
+      // Real execution via the provided handler
+      const response = await onExecute(tool, params);
+      
+      // Handle ExecuteToolResult type
+      if (response && typeof response === 'object' && 'success' in response) {
+        const execResult = response as ExecuteToolResult;
+        if (!execResult.success && execResult.error) {
+          setError(execResult.error);
         } else {
-          setResult(response);
-          setExecutionTime(Date.now() - startTime);
+          setResult(execResult.result ?? execResult);
         }
+        setExecutionTime(execResult.executionTime || (Date.now() - startTime));
+      } else {
+        setResult(response);
+        setExecutionTime(Date.now() - startTime);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Execution failed');
@@ -130,7 +113,7 @@ export default function PlaygroundToolTester({
     } finally {
       setInternalIsExecuting(false);
     }
-  }, [tool, params, onExecute, isDemoMode]);
+  }, [tool, params, onExecute]);
 
   const handleCopyResult = useCallback(async () => {
     if (result) {
@@ -333,7 +316,8 @@ export default function PlaygroundToolTester({
       <div className="p-4 border-t border-neutral-800 flex items-center gap-3">
         <Button
           onClick={handleExecute}
-          disabled={!isValid || isExecuting}
+          disabled={!onExecute || !isValid || isExecuting}
+          aria-describedby={!onExecute && unavailableReason ? 'execute-unavailable' : undefined}
           loading={isExecuting}
           leftIcon={<Play className="w-4 h-4" />}
         >
@@ -347,6 +331,11 @@ export default function PlaygroundToolTester({
           Reset
         </Button>
       </div>
+      {!onExecute && unavailableReason && (
+        <p id="execute-unavailable" className="px-4 pb-4 -mt-1 text-xs text-neutral-400">
+          {unavailableReason}
+        </p>
+      )}
 
       {/* Result/Error */}
       <AnimatePresence>
@@ -375,11 +364,6 @@ export default function PlaygroundToolTester({
                     <span className="flex items-center gap-1 text-xs text-neutral-500">
                       <Clock className="w-3 h-3" />
                       {executionTime}ms
-                    </span>
-                  )}
-                  {isDemoMode && (
-                    <span className="px-1.5 py-0.5 text-xs rounded bg-yellow-500/20 text-yellow-400">
-                      Demo
                     </span>
                   )}
                 </div>

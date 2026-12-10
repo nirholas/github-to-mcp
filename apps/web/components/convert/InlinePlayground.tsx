@@ -23,10 +23,14 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import PlaygroundToolTester from '@/components/PlaygroundToolTester';
 import type { Tool } from '@/types';
+import ExecutionUnavailable from '@/components/playground/ExecutionUnavailable';
 import { useMcpExecution } from '@/hooks/use-mcp-execution';
+import { usePlaygroundCapabilities } from '@/hooks/use-playground-capabilities';
 
 interface InlinePlaygroundProps {
   tools: Tool[];
+  /** Name of the converted server, shown in the command to run it. */
+  serverName?: string;
   generatedCode: string;
   className?: string;
 }
@@ -42,6 +46,7 @@ const SOURCE_COLORS: Record<string, string> = {
 
 export default function InlinePlayground({
   tools,
+  serverName,
   generatedCode,
   className = '',
 }: InlinePlaygroundProps) {
@@ -66,6 +71,9 @@ export default function InlinePlayground({
     },
   });
 
+  const { capabilities } = usePlaygroundCapabilities();
+  const canRun = capabilities?.localExecution !== false;
+
   // Filter tools based on search
   const filteredTools = useMemo(() => {
     if (!searchQuery) return tools;
@@ -77,68 +85,52 @@ export default function InlinePlayground({
     );
   }, [tools, searchQuery]);
 
-  // Handle tool execution
-  const handleExecute = useCallback(async (tool: Tool, params: Record<string, unknown>) => {
-    if (isConnected) {
-      return await executeTool(tool.name, params);
-    }
-
-    // Mock execution when not connected
-    await new Promise(resolve => setTimeout(resolve, 600 + Math.random() * 400));
-
-    return {
-      success: true,
-      tool: tool.name,
-      timestamp: new Date().toISOString(),
-      params,
-      response: {
-        message: `Demo response for ${tool.name}`,
-        note: 'Connect to server for real execution',
-        data: {
-          id: Math.random().toString(36).substring(7),
-          ...params,
-        },
-      },
-    };
-  }, [isConnected, executeTool]);
+  // Tools run on the connected server; without a connection there is nothing to run them on.
+  const handleExecute = useCallback(
+    (tool: Tool, params: Record<string, unknown>) => executeTool(tool.name, params),
+    [executeTool]
+  );
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Connection status bar */}
-      <div className="flex items-center justify-between p-3 rounded-lg bg-black/30 border border-neutral-800">
-        <div className="flex items-center gap-3">
-          <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-neutral-500'}`} />
-          <span className="text-sm text-neutral-300">
-            {isConnecting
-              ? 'Connecting...'
-              : isConnected
-              ? 'Connected to MCP Server'
-              : 'Demo Mode (not connected)'}
-          </span>
-          {!isConnected && (
-            <span className="text-xs text-neutral-500">
-              Results will be simulated
+      {canRun ? (
+        <div className="flex items-center justify-between p-3 rounded-lg bg-black/30 border border-neutral-800">
+          <div className="flex items-center gap-3">
+            <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-neutral-500'}`} />
+            <span className="text-sm text-neutral-300">
+              {isConnecting
+                ? 'Connecting...'
+                : isConnected
+                ? 'Connected to MCP Server'
+                : 'Not connected'}
             </span>
-          )}
-        </div>
+            {!isConnected && !isConnecting && (
+              <span className="text-xs text-neutral-500">
+                Connect to start the server and run tools
+              </span>
+            )}
+          </div>
 
-        <Button
-          onClick={isConnected ? disconnect : connect}
-          disabled={isConnecting}
-          variant={isConnected ? 'outline' : 'default'}
-          size="sm"
-          className="gap-2"
-        >
-          {isConnecting ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : isConnected ? (
-            <Check className="w-4 h-4" />
-          ) : (
-            <Zap className="w-4 h-4" />
-          )}
-          {isConnecting ? 'Connecting...' : isConnected ? 'Disconnect' : 'Connect'}
-        </Button>
-      </div>
+          <Button
+            onClick={isConnected ? disconnect : connect}
+            disabled={isConnecting}
+            variant={isConnected ? 'outline' : 'default'}
+            size="sm"
+            className="gap-2"
+          >
+            {isConnecting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : isConnected ? (
+              <Check className="w-4 h-4" />
+            ) : (
+              <Zap className="w-4 h-4" />
+            )}
+            {isConnecting ? 'Connecting...' : isConnected ? 'Disconnect' : 'Connect'}
+          </Button>
+        </div>
+      ) : (
+        <ExecutionUnavailable serverName={serverName} />
+      )}
 
       {connectionError && (
         <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
@@ -235,8 +227,12 @@ export default function InlinePlayground({
           {selectedTool ? (
             <PlaygroundToolTester
               tool={selectedTool}
-              onExecute={handleExecute}
-              isDemoMode={!isConnected}
+              onExecute={isConnected ? handleExecute : undefined}
+              unavailableReason={
+                canRun
+                  ? 'Connect to the server above to run this tool.'
+                  : 'Tools cannot run on this host. See the options above.'
+              }
               isExecuting={isLoading}
             />
           ) : (

@@ -410,6 +410,7 @@ export default function ConversionResult({ result, onReset }: ConversionResultPr
           {activeTab === 'playground' && (
             <InlinePlayground
               tools={result.tools}
+              serverName={result.name}
               generatedCode={result.code}
             />
           )}

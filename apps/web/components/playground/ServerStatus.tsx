@@ -22,7 +22,6 @@ export interface ServerStatusProps {
   isConnecting: boolean;
   sessionId: string | null;
   error: string | null;
-  isDemoMode?: boolean;
   onConnect?: () => void;
   onDisconnect?: () => void;
   className?: string;
@@ -33,26 +32,10 @@ export default function ServerStatus({
   isConnecting,
   sessionId,
   error,
-  isDemoMode = false,
   onConnect,
   onDisconnect,
   className = '',
 }: ServerStatusProps) {
-  // Demo mode display
-  if (isDemoMode) {
-    return (
-      <div className={`flex items-center gap-3 p-3 rounded-lg border border-yellow-500/30 bg-yellow-500/10 ${className}`}>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <WifiOff className="w-4 h-4 text-yellow-400" />
-          </div>
-          <span className="text-sm font-medium text-yellow-300">Demo Mode</span>
-        </div>
-        <span className="text-xs text-yellow-400/70">Not connected to real server</span>
-      </div>
-    );
-  }
-
   // Error state
   if (error && !isConnecting) {
     return (
