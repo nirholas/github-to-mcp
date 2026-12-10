@@ -10,14 +10,10 @@ import Link from 'next/link';
 import { Terminal } from 'lucide-react';
 
 interface ExecutionUnavailableProps {
-  /** Name of the converted server, used in the command to run it. */
-  serverName?: string;
   className?: string;
 }
 
-export default function ExecutionUnavailable({ serverName, className = '' }: ExecutionUnavailableProps) {
-  const file = `${serverName || '<name>'}-mcp-server.ts`;
-
+export default function ExecutionUnavailable({ className = '' }: ExecutionUnavailableProps) {
   return (
     <div
       role="status"
@@ -33,10 +29,10 @@ export default function ExecutionUnavailable({ serverName, className = '' }: Exe
           </p>
           <ul className="mt-3 space-y-3 text-neutral-400">
             <li>
-              <span className="text-neutral-300">Run the generated server yourself.</span> Download it from the
-              result page, then:
+              <span className="text-neutral-300">Run the generated server yourself.</span> Download the zip from
+              the result page, unzip it, then (Node 22.18 or newer):
               <pre className="mt-1 p-2 rounded bg-black/40 text-xs text-neutral-200 overflow-x-auto">
-                {`npm install @modelcontextprotocol/sdk zod\nnpx tsx ${file}`}
+                {`npm install\nnode index.ts`}
               </pre>
             </li>
             <li>

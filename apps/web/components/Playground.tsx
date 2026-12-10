@@ -141,7 +141,7 @@ export default function Playground({ initialResult, className = '' }: Playground
 
       {/* This host cannot start servers: say so and what to do instead */}
       {hasServer && !canRun && (
-        <ExecutionUnavailable serverName={result?.name} className="mb-4" />
+        <ExecutionUnavailable className="mb-4" />
       )}
 
       {/* Nothing loaded yet */}

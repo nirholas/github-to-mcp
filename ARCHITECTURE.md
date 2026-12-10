@@ -441,9 +441,6 @@ apps/web/
 │   │   ├── ConfigTabs.tsx
 │   │   └── LoadingSteps.tsx
 │   │
-│   ├── install/                   # Installation
-│   │   └── OneClickInstall.tsx
-│   │
 │   ├── batch/                     # Batch conversion
 │   │   └── BatchConvert.tsx
 │   │
@@ -456,8 +453,7 @@ apps/web/
 │
 ├── hooks/                         # Custom React hooks
 │   ├── use-streaming-conversion.ts
-│   ├── useBatchConversion.ts
-│   └── usePlatformDetection.ts
+│   └── useBatchConversion.ts
 │
 ├── lib/                           # Utilities
 │   ├── utils.ts
@@ -528,27 +524,14 @@ Features:
 
 #### OneClickInstall Component
 
-**File**: `components/install/OneClickInstall.tsx`
+**File**: `components/convert/OneClickInstall.tsx`
 
-**Purpose**: Platform-specific installation instructions
+**Purpose**: Install the generated server into an MCP client
 
 **Features**:
 
-- Platform auto-detection (macOS, Windows, Linux, Docker)
-- Step-by-step guided installation
-- Prerequisites checklist
-- Command snippets with copy buttons
-- Progress tracking (mark steps complete)
-- Optional vs required steps
-- Warning/info notes
-- Integration guides (Claude Desktop, Cursor, systemd)
-
-**Supported Platforms**:
-
-- macOS (Homebrew, npm)
-- Windows (npm, chocolatey)
-- Linux (npm, source build, systemd)
-- Docker (container deployment)
+- The real CLI command: `npx @nirholas/github-to-mcp install <url> --claude|--cursor|--vscode`
+- The manual configuration snippet from the result's `claudeConfig`
 
 #### BatchConvert Component
 
@@ -638,21 +621,6 @@ const {
   onItemError: (item, error) => {},
   onBatchComplete: (items) => {},
 });
-```
-
-#### usePlatformDetection
-
-**File**: `hooks/usePlatformDetection.ts`
-
-**Purpose**: Detect user's platform and environment
-
-```typescript
-const {
-  detection, // { os, arch, nodeVersion, npmVersion, hasDocker, hasPython }
-  isDetecting, // boolean
-  platform, // 'macos' | 'windows' | 'linux' | 'docker'
-  refresh,
-} = usePlatformDetection();
 ```
 
 ### API Routes

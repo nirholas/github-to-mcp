@@ -29,8 +29,6 @@ import { usePlaygroundCapabilities } from '@/hooks/use-playground-capabilities';
 
 interface InlinePlaygroundProps {
   tools: Tool[];
-  /** Name of the converted server, shown in the command to run it. */
-  serverName?: string;
   generatedCode: string;
   className?: string;
 }
@@ -46,7 +44,6 @@ const SOURCE_COLORS: Record<string, string> = {
 
 export default function InlinePlayground({
   tools,
-  serverName,
   generatedCode,
   className = '',
 }: InlinePlaygroundProps) {
@@ -129,7 +126,7 @@ export default function InlinePlayground({
           </Button>
         </div>
       ) : (
-        <ExecutionUnavailable serverName={serverName} />
+        <ExecutionUnavailable />
       )}
 
       {connectionError && (

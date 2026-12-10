@@ -5,7 +5,6 @@
  */
 
 export { useBatchConversion } from './useBatchConversion';
-export { usePlatformDetection } from './usePlatformDetection';
 export { useMcpExecution } from './use-mcp-execution';
 export type { 
   UseMcpExecutionOptions, 

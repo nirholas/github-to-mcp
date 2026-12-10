@@ -988,27 +988,24 @@ npm install -g @nirholas/github-to-mcp
 ## Basic Usage
 
 \`\`\`bash
-# Convert a GitHub repository to an MCP server
+# Convert a GitHub repository to an MCP server (writes ./mcp-tools/<name>)
 github-to-mcp https://github.com/owner/repo
 
-# Save to a file
-github-to-mcp https://github.com/owner/repo --output ./mcp-server.ts
-
-# Generate Python output
-github-to-mcp https://github.com/owner/repo --language python
+# Choose the output language (typescript, python or go) and the directory
+github-to-mcp https://github.com/owner/repo --output python --dir ./my-servers
 \`\`\`
 
 ## Using with Claude Desktop
 
 1. Generate your MCP server
-2. Add to Claude Desktop config:
+2. Add to Claude Desktop config (the TypeScript server runs with Node 22.18 or newer):
 
 \`\`\`json
 {
   "mcpServers": {
     "my-server": {
       "command": "node",
-      "args": ["./mcp-server.js"]
+      "args": ["/absolute/path/to/mcp-tools/my-server/index.ts"]
     }
   }
 }

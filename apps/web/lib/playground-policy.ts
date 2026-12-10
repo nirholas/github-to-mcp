@@ -25,7 +25,7 @@ export const PRIVATE_ADDRESS_CODE = 'PRIVATE_ADDRESS';
 
 export const LOCAL_EXECUTION_DISABLED_MESSAGE =
   'This host does not start MCP servers. Run the generated server on your machine ' +
-  '("npx tsx <name>-mcp-server.ts" after downloading it), start this app locally ' +
+  '("npm install" then "node index.ts" in the downloaded zip), start this app locally ' +
   '("pnpm --filter @github-to-mcp/web dev", where tools run for real), or connect Playground v2 ' +
   'to an HTTP or SSE server you already run.';
 

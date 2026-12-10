@@ -37,7 +37,6 @@ import OneClickInstall from './OneClickInstall';
 import TryInPlayground from './TryInPlayground';
 import InlinePlayground from './InlinePlayground';
 import { CodeBlock } from '@/components/ui/code-block';
-import ClaudeConfigExport from '@/components/ClaudeConfigExport';
 import ToolList from '@/components/ToolList';
 
 interface ConversionResultProps {
@@ -381,7 +380,6 @@ export default function ConversionResult({ result, onReset }: ConversionResultPr
           {activeTab === 'playground' && (
             <InlinePlayground
               tools={result.tools}
-              serverName={result.name}
               generatedCode={result.code}
             />
           )}
@@ -419,7 +417,7 @@ export default function ConversionResult({ result, onReset }: ConversionResultPr
               <CodeBlock
                 code={codeLanguage === 'typescript' ? result.code : (result.pythonCode || '')}
                 language={codeLanguage}
-                filename={`${result.name}-mcp-server.${codeLanguage === 'typescript' ? 'ts' : 'py'}`}
+                filename={codeLanguage === 'typescript' ? 'index.ts' : 'server.py'}
                 showCopy
                 showDownload
                 maxHeight="600px"
@@ -429,10 +427,6 @@ export default function ConversionResult({ result, onReset }: ConversionResultPr
 
           {activeTab === 'config' && (
             <div className="space-y-6">
-              <ClaudeConfigExport 
-                serverName={result.name}
-                serverDescription={result.description}
-              />
               <ConfigTabs
                 result={result}
                 onCopy={handleCopy}

@@ -63,7 +63,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     if (generatedCode !== undefined) {
       throw new ValidationError(
-        'generatedCode is not accepted here. Run the generated server yourself (npx tsx <name>-mcp-server.ts) ' +
+        'generatedCode is not accepted here. Run the generated server yourself (npm install, then node index.ts in the downloaded zip) ' +
           'and connect with an http, sse or stdio transport.'
       );
     }
