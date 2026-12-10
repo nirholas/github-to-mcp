@@ -31,7 +31,12 @@
   "icon": "resources/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nirholas/github-to-mcp"
+    "url": "git+https://github.com/nirholas/github-to-mcp.git",
+    "directory": "apps/vscode"
+  },
+  "homepage": "https://github.com/nirholas/github-to-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/nirholas/github-to-mcp/issues"
   },
   "contributes": {
     "commands": [

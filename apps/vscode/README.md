@@ -238,11 +238,11 @@ Contributions are welcome! See [CONTRIBUTING.md](../../CONTRIBUTING.md) for guid
 
 ## License
 
-MIT License - see [LICENSE](../../LICENSE) for details.
+All rights reserved. See [LICENSE](../../LICENSE).
 
 ## Links
 
 - [GitHub Repository](https://github.com/nirholas/github-to-mcp)
 - [Issue Tracker](https://github.com/nirholas/github-to-mcp/issues)
-- [Documentation](https://github-to-mcp.dev/docs)
+- [Documentation](https://github-to-mcp-docs.modelcontextprotocol.name)
 - [MCP Protocol Specification](https://modelcontextprotocol.io)

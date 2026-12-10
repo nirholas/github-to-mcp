@@ -17,7 +17,7 @@ We provide security updates for the latest major version. Users are encouraged t
 ### Process
 
 1. **DO NOT** create a public GitHub issue for security vulnerabilities
-2. Email security concerns to: **security@github-to-mcp.dev**
+2. Report it privately through GitHub: [open a private security advisory](https://github.com/nirholas/github-to-mcp/security/advisories/new)
 3. Include the following information:
    - Type of vulnerability
    - Full path to the affected file(s)
@@ -238,9 +238,8 @@ jobs:
 
 ## Contact
 
-- **Security Email**: security@github-to-mcp.dev
-- **PGP Key**: [Available on request]
-- **Response Hours**: 24/7 for P1/P2
+- **Private reporting**: https://github.com/nirholas/github-to-mcp/security/advisories/new
+- **Machine-readable contact**: https://github-to-mcp.modelcontextprotocol.name/.well-known/security.txt
 
 ---
 
