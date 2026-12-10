@@ -1,0 +1,41 @@
+# GitHub to MCP
+
+> GitHub to MCP generates a Model Context Protocol (MCP) server from a GitHub repository. It extracts tools from OpenAPI specs, GraphQL schemas, source code and READMEs, always adds four universal tools (get_readme, list_files, read_file, search_code), and writes a TypeScript, Python or JSON result. It also converts OpenAPI, AsyncAPI, GraphQL, gRPC, Postman, Insomnia and HAR specs into MCP tool definitions. TypeScript, pnpm monorepo, Node.js 22.18 or newer.
+
+Quick start: `npx -y @nirholas/github-to-mcp <github-url>` (Node.js 22.20+ or 24.5+). From a clone, `pnpm install`, build with `pnpm --filter @github-to-mcp/openapi-parser --filter @nirholas/github-to-mcp build`, then `node packages/core/dist/cli.mjs <github-url>`. The server is written to `./mcp-tools/<repo-name>/`; run it with `npm install && npm start`. Set `GITHUB_TOKEN` to raise the GitHub API limit from 60 to 5000 requests per hour.
+
+## Start here
+
+- [README](https://github.com/nirholas/github-to-mcp/blob/main/README.md): quick start, CLI usage, programmatic API and options
+- [Examples](https://github.com/nirholas/github-to-mcp/blob/main/examples/README.md): two runnable walk-throughs (OpenAPI spec to tools, repository to a running server listed over stdio)
+- [Getting started](https://github.com/nirholas/github-to-mcp/blob/main/docs/getting-started.md): install and first run
+
+## Documentation
+
+- [CLI reference](https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/cli/index.md): the `github-to-mcp` commands (convert, validate, install)
+- [Configuration options](https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/reference/config.md): every CLI flag and library option
+- [How it works](https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/concepts/how-it-works.md): fetch, classify, extract, generate
+- [Tool types](https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/concepts/tool-types.md): universal and extracted tools
+- [Private repositories](https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/guides/private-repos.md): tokens and access
+- [Claude Desktop guide](https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/guides/claude-desktop.md): connect a generated server
+- [Cursor guide](https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/guides/cursor.md): connect a generated server
+- [VS Code guide](https://github.com/nirholas/github-to-mcp/blob/main/mkdocs/docs/guides/vscode.md): connect a generated server
+- [Architecture](https://github.com/nirholas/github-to-mcp/blob/main/ARCHITECTURE.md): how the packages fit together
+
+## Packages
+
+- [packages/core](https://github.com/nirholas/github-to-mcp/blob/main/packages/core/src/index.ts): conversion engine and CLI (`@nirholas/github-to-mcp`); `generateFromGithub(url, options)` returns `{ tools, classification, generate(), save(dir) }`
+- [packages/core/src/github-client.ts](https://github.com/nirholas/github-to-mcp/blob/main/packages/core/src/github-client.ts): GitHub API access; 404 means absent, rate limits raise an error that names GITHUB_TOKEN
+- [packages/openapi-parser](https://github.com/nirholas/github-to-mcp/blob/main/packages/openapi-parser/src/index.ts): `parseSpec()` for OpenAPI, AsyncAPI, GraphQL, gRPC, Postman, Insomnia and HAR; ships the `mcp-convert` CLI
+- [packages/mcp-server](https://github.com/nirholas/github-to-mcp/blob/main/packages/mcp-server/README.md): `@nirholas/github-to-mcp-server` on npm, an MCP server that exposes the converter to AI assistants (convert_repo, convert_openapi_to_mcp, list_extracted_tools and more, 14 tools in total)
+- [packages/registry](https://github.com/nirholas/github-to-mcp/blob/main/packages/registry/src/index.ts): registry of pre-converted servers
+- [apps/web](https://github.com/nirholas/github-to-mcp/blob/main/apps/web): Next.js web interface and playground
+- [apps/vscode](https://github.com/nirholas/github-to-mcp/blob/main/apps/vscode): VS Code extension
+
+## Optional
+
+- [llms-full.txt](https://github.com/nirholas/github-to-mcp/blob/main/llms-full.txt): longer reference for agents
+- [AGENTS.md](https://github.com/nirholas/github-to-mcp/blob/main/AGENTS.md): instructions for coding agents working in this repository
+- [CONTRIBUTING.md](https://github.com/nirholas/github-to-mcp/blob/main/CONTRIBUTING.md): how to contribute
+- [Web app](https://github-to-mcp.modelcontextprotocol.name): paste a repository URL in the browser
+- [Model Context Protocol](https://modelcontextprotocol.io): the protocol specification

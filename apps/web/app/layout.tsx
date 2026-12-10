@@ -36,21 +36,12 @@ export const metadata: Metadata = {
     url: siteUrl,
     siteName: 'GitHub to MCP',
     title: 'GitHub to MCP | Convert Any Repo to MCP Server',
-    description: 'Give Claude, ChatGPT, Cursor instant access to any GitHub codebase. Paste URL → Get MCP server → AI can read files, search code, use APIs.',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'GitHub to MCP - Convert repos to MCP servers',
-      },
-    ],
+    description: 'Give Claude, ChatGPT and Cursor access to any GitHub codebase. Paste a repository URL, get an MCP server, and let the assistant read files, search code and call the APIs it finds.',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'GitHub to MCP | Convert Any Repo to MCP Server',
     description: 'Give Claude, ChatGPT, Cursor instant access to any GitHub codebase. Zero config, works in seconds.',
-    images: ['/og-image.png'],
     creator: '@nirholas',
   },
   robots: {
@@ -65,7 +56,7 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: siteUrl,
+    canonical: './',
   },
   category: 'technology',
 };
@@ -77,15 +68,37 @@ export default function RootLayout({
 }) {
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'GitHub to MCP',
-    applicationCategory: 'DeveloperApplication',
-    operatingSystem: 'Any',
-    description: 'Convert any GitHub repository into a Model Context Protocol (MCP) server for AI assistants.',
-    url: 'https://github-to-mcp.modelcontextprotocol.name',
-    downloadUrl: 'https://www.npmjs.com/package/@nirholas/github-to-mcp',
-    author: { '@type': 'Person', name: 'nirholas' },
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${siteUrl}/#website`,
+        name: 'GitHub to MCP',
+        url: siteUrl,
+        description: 'Convert a GitHub repository into a Model Context Protocol (MCP) server.',
+        inLanguage: 'en',
+        publisher: { '@id': `${siteUrl}/#author` },
+      },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': `${siteUrl}/#software`,
+        name: 'GitHub to MCP',
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'Any',
+        description: 'Convert any GitHub repository into a Model Context Protocol (MCP) server for AI assistants.',
+        url: siteUrl,
+        downloadUrl: 'https://www.npmjs.com/package/@nirholas/github-to-mcp',
+        installUrl: 'https://www.npmjs.com/package/@nirholas/github-to-mcp',
+        sameAs: ['https://github.com/nirholas/github-to-mcp'],
+        author: { '@id': `${siteUrl}/#author` },
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      },
+      {
+        '@type': 'Person',
+        '@id': `${siteUrl}/#author`,
+        name: 'nirholas',
+        url: 'https://github.com/nirholas',
+      },
+    ],
   };
 
   return (

@@ -9,12 +9,16 @@ import { Metadata } from 'next';
 import BatchConvertClient from './BatchConvertClient';
 
 export const metadata: Metadata = {
-  title: 'Batch Convert | GitHub to MCP',
-  description: 'Convert multiple GitHub repositories to MCP servers simultaneously',
+  title: 'Batch Convert GitHub Repositories to MCP Servers',
+  description: 'Convert several GitHub repositories to MCP servers in one run. Paste a list of repository URLs and download all results as a JSON file.',
   openGraph: {
-    title: 'Batch Convert | GitHub to MCP',
-    description: 'Convert multiple GitHub repositories to MCP servers simultaneously',
+    type: 'website',
+    siteName: 'GitHub to MCP',
+    title: 'Batch Convert GitHub Repositories to MCP Servers | GitHub to MCP',
+    description: 'Convert several GitHub repositories to MCP servers in one run. Paste a list of repository URLs and download all results as a JSON file.',
+    url: '/batch',
   },
+  alternates: { canonical: '/batch' },
 };
 
 export default function BatchConvertPage() {

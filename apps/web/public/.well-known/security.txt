@@ -1,0 +1,5 @@
+Contact: https://github.com/nirholas/github-to-mcp/security/advisories/new
+Expires: 2027-06-30T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://github-to-mcp.modelcontextprotocol.name/.well-known/security.txt
+Policy: https://github.com/nirholas/github-to-mcp/blob/main/SECURITY.md
