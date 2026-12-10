@@ -10,6 +10,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GithubToMcpGenerator } from '../index';
+import { toolWithHttpHandler } from '../openapi-handlers';
 import type { ExtractedTool } from '../types';
 
 const petstore = {
@@ -319,5 +320,26 @@ describe('where the API lives', () => {
     ];
     const result = await generator.extractFromOpenApi('acme', 'hooks');
     expect(result.map(t => t.name)).toEqual(['ping']);
+  });
+});
+
+describe('the configuration error of a server without a base URL', () => {
+  it('tells the user to set API_BASE_URL without suggesting a made-up host, in TypeScript and Python', () => {
+    const bare = toolWithHttpHandler(
+      {
+        name: 'get_widget',
+        description: 'Fetch a widget',
+        inputSchema: { type: 'object', properties: {}, required: [] },
+        source: { type: 'readme', file: 'README.md', line: 0 },
+      },
+      { method: 'GET', path: '/widgets', parameters: [] },
+      new Set(),
+      'http',
+    );
+    for (const language of ['typescript', 'python'] as const) {
+      const code = generator.generateCode([bare], 'acme', 'acme', language);
+      expect(code).toContain('Set API_BASE_URL to the base URL of the API, including any path prefix.');
+      expect(code).not.toContain('example.com');
+    }
   });
 });

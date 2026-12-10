@@ -208,7 +208,7 @@ func callApi(ctx context.Context, call httpCall, arguments map[string]interface{
 	base = strings.TrimRight(base, "/")
 	lowerBase := strings.ToLower(base)
 	if !strings.HasPrefix(lowerBase, "http://") && !strings.HasPrefix(lowerBase, "https://") {
-		return mcp.NewToolResultError("This API document does not name an absolute server URL. Set API_BASE_URL to the API's base URL, including any path prefix.")
+		return mcp.NewToolResultError("This API document does not name an absolute server URL. Set API_BASE_URL to the base URL of the API, including any path prefix.")
 	}
 
 	headers := map[string]string{"Accept": "application/json"}

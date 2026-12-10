@@ -53,7 +53,7 @@ async def call_api(call: dict[str, Any], arguments: dict[str, Any]) -> list[Text
 
     base = (os.environ.get("API_BASE_URL") or call.get("baseUrl") or "").rstrip("/")
     if not base.lower().startswith(("http://", "https://")):
-        raise ValueError("This API document does not name an absolute server URL. Set API_BASE_URL, for example https://api.example.com/v1")
+        raise ValueError("This API document does not name an absolute server URL. Set API_BASE_URL to the base URL of the API, including any path prefix.")
 
     headers = {"Accept": "application/json", **call.get("headers", {})}
     query: list[tuple[str, str]] = []

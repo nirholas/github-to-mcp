@@ -125,7 +125,7 @@ function formEntries(payload: unknown): [string, string][] {
 async function callApi(call: HttpCall, args: Record<string, unknown>) {
   const base = (process.env.API_BASE_URL || call.baseUrl || '').replace(/\\/+$/, '');
   if (!/^https?:\\/\\//i.test(base)) {
-    throw new Error('This API document does not name an absolute server URL. Set API_BASE_URL, for example https://api.example.com/v1');
+    throw new Error('This API document does not name an absolute server URL. Set API_BASE_URL to the base URL of the API, including any path prefix.');
   }
 
   const headers: Record<string, string> = { 'Accept': 'application/json', ...call.headers };
