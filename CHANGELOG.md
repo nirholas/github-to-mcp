@@ -64,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enhanced GithubUrlInput with optional branch selector integration
 
 ### Fixed
+- The README now says why the Go, Java and Rust extractors are not part of the repository scan (their tools have no handler code), and that README and code tools are drafts. A test pins which languages the scan reads
 - Tools extracted from an OpenAPI document had no handler, so calling one in a generated server failed with a ReferenceError. Each now makes the HTTP request its operation describes (method, path, query and header parameters, JSON body, server URL from the document or `API_BASE_URL`, credentials from environment variables), in both the TypeScript and Python servers. Webhooks, which cannot be called, are no longer turned into tools. Shared `$ref` parameters, bodies and schemas inside the document are now resolved, so they reach the tool schemas
 - `install --cursor` wrote servers under `mcp.servers`, a key Cursor ignores. It now writes `mcpServers` to `~/.cursor/mcp.json`. The Claude Desktop path on Linux is now `~/.config/Claude/` as documented, an unparseable existing client config is no longer overwritten, and the Cursor guide shows the real config file
 - Edge case in Python decorator parsing with multiline strings

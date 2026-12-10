@@ -406,7 +406,7 @@ The generator scans `.ts`, `.js` and `.py` files up to two directory levels deep
 1. **Python**: Functions decorated with `@mcp.tool`, `@server.tool`, or `@app.tool`
 2. **TypeScript/JavaScript**: Typed methods, with descriptions taken from JSDoc comments
 
-`packages/core` also exports `GoExtractor`, `JavaExtractor` and `RustExtractor` (Gin, Echo, Chi, Fiber, Gorilla Mux, Spring, JAX-RS, Micronaut, Actix-web, Axum, Rocket). They are available to library users but the repository scan does not pass `.go`, `.java`, `.kt` or `.rs` files to them yet.
+`packages/core` also exports `GoExtractor`, `JavaExtractor` and `RustExtractor` (Gin, Echo, Chi, Fiber, Gorilla Mux, Spring, JAX-RS, Micronaut, Actix-web, Axum, Rocket). They are available to library users, but the repository scan does not pass `.go`, `.java`, `.kt` or `.rs` files to them. The tools they find (routes and exported functions) have no handler code, so a generated server could not run them. Only `.ts`, `.js` and `.py` files are scanned.
 
 </details>
 
@@ -845,7 +845,7 @@ The `@github-to-mcp/openapi-parser` package (and its `mcp-convert` CLI) addition
 | ------------------------- | ------------------------------------------------------------------------------ |
 | **TypeScript/JavaScript** | Typed methods with JSDoc descriptions (scanned in the repository scan)         |
 | **Python**                | `@mcp.tool`, `@server.tool` and `@app.tool` decorated functions (scanned)      |
-| **Go, Java, Kotlin, Rust**| Route extractors exist in `packages/core` (`GoExtractor`, `JavaExtractor`, `RustExtractor`) but the repository scan does not feed them files yet |
+| **Go, Java, Kotlin, Rust**| Route extractors exist in `packages/core` (`GoExtractor`, `JavaExtractor`, `RustExtractor`) but the repository scan does not feed them files: the tools they find have no handler code a generated server could run |
 
 The OpenAPI generator in `@github-to-mcp/openapi-parser` can also analyze Express, FastAPI/Flask and Next.js route files to build an OpenAPI document (the web app's `/api/generate-openapi` route).
 
@@ -915,6 +915,7 @@ Provide a `GITHUB_TOKEN` to increase rate limits.
 - Python output is functional but may require minor edits
 - Only `.ts`, `.js` and `.py` source files are scanned for tools
 - Tools extracted from OpenAPI specs make the HTTP request the operation describes (method, path, query and header parameters, JSON body). They call the server named in the spec, or the host in `API_BASE_URL`, and read credentials from environment variables such as `<SCHEME>_TOKEN`. Webhooks are skipped, and request bodies that are not JSON are not sent.
+- Tools inferred from READMEs and source code are drafts: their handlers call an `api` or `sdk` object that the generated server does not define, so wire in the real client before calling them
 
 </details>
 
