@@ -27,7 +27,7 @@ GitHub to MCP follows a monorepo architecture with clear separation of concerns:
 │  └──────────┼──────────────────┼─────────────────┼─────────┘    │
 │             │                  │                 │               │
 │  ┌──────────┴──────────┐ ┌────┴────────────────┴─────────┐     │
-│  │  @github-to-mcp/    │ │   @github-to-mcp/mcp-server   │     │
+│  │  @github-to-mcp/    │ │ @nirholas/github-to-mcp-server│     │
 │  │  openapi-parser     │ │                               │     │
 │  └─────────────────────┘ └───────────────────────────────┘     │
 └─────────────────────────────────────────────────────────────────┘
@@ -93,29 +93,20 @@ function parseGraphQL(schema: string): Promise<Tool[]>
 function findSpecs(files: FileTree): SpecFiles
 ```
 
-### @github-to-mcp/mcp-server
+### @nirholas/github-to-mcp-server
 
-MCP server implementation for generated servers.
+MCP server that runs the converter inside AI assistants (`packages/mcp-server`).
 
 **Responsibilities:**
-- MCP protocol implementation
-- Tool registration and execution
-- Transport handling (stdio, HTTP)
-- Error handling
+- Exposes 14 tools (`convert_repo`, `convert_openapi_to_mcp`, `generate_openapi_spec`, `export_docker` and more), 4 resources and 8 prompts
+- Calls `GithubToMcpGenerator` from the core package and the bundled openapi-parser
+- Runs over stdio when started as the `github-to-mcp-server` binary
 
 **Key Components:**
 
 ```typescript
-// MCP Server
-class McpServer {
-  addTool(tool: ToolDefinition): void
-  start(): Promise<void>
-  stop(): Promise<void>
-}
-
-// Transports
-class StdioTransport implements Transport {}
-class HttpTransport implements Transport {}
+// src/index.ts
+export { server, TOOLS };   // MCP SDK Server with handlers registered, and the tool list
 ```
 
 ## Data Flow

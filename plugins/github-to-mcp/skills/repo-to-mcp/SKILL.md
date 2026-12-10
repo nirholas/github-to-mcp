@@ -14,7 +14,7 @@ git clone https://github.com/nirholas/github-to-mcp
 cd github-to-mcp
 pnpm install
 pnpm build:core                                  # CLI, output packages/core/dist/cli.mjs
-pnpm --filter @github-to-mcp/mcp-server build    # MCP server, output packages/mcp-server/dist/index.mjs
+pnpm --filter @nirholas/github-to-mcp-server build   # MCP server, output packages/mcp-server/dist/index.mjs
 ```
 
 ## CLI

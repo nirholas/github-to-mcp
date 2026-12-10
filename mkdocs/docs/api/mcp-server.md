@@ -1,296 +1,83 @@
 # MCP Server
 
-The `@github-to-mcp/mcp-server` package provides the MCP server implementation.
+`@nirholas/github-to-mcp-server` is an MCP server that converts GitHub repositories and OpenAPI specs into MCP servers from inside an AI assistant. It runs over stdio and provides 14 tools, 4 resources and 8 prompts.
 
 ## Installation
 
 ```bash
-npm install @github-to-mcp/mcp-server
+npx -y @nirholas/github-to-mcp-server
 ```
 
-## Creating a Server
+Or install it globally and run the `github-to-mcp-server` binary:
 
-### Basic Usage
+```bash
+npm install -g @nirholas/github-to-mcp-server
+github-to-mcp-server
+```
 
-```typescript
-import { createMcpServer } from '@github-to-mcp/mcp-server';
+Requires Node.js 22.20+ or 24.5+.
 
-const server = createMcpServer({
-  name: 'my-mcp-server',
-  version: '1.0.0',
-  tools: [
-    {
-      name: 'hello_world',
-      description: 'Say hello',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          name: { type: 'string' }
-        }
-      },
-      execute: async ({ name }) => {
-        return { greeting: `Hello, ${name}!` };
-      }
+## Client configuration
+
+```json
+{
+  "mcpServers": {
+    "github-to-mcp": {
+      "command": "npx",
+      "args": ["-y", "@nirholas/github-to-mcp-server"],
+      "env": { "GITHUB_TOKEN": "ghp_xxxx" }
     }
-  ]
-});
-
-await server.start();
-```
-
-### With Generated Tools
-
-```typescript
-import { createMcpServer } from '@github-to-mcp/mcp-server';
-import { generateFromGithub } from '@nirholas/github-to-mcp';
-
-const result = await generateFromGithub('https://github.com/owner/repo');
-
-const server = createMcpServer({
-  name: 'repo-mcp',
-  version: '1.0.0',
-  tools: result.tools.map(tool => ({
-    ...tool,
-    execute: createExecutor(tool),
-  })),
-});
-
-await server.start();
-```
-
----
-
-## Server Options
-
-### McpServerOptions
-
-```typescript
-interface McpServerOptions {
-  /** Server name */
-  name: string;
-  
-  /** Server version */
-  version: string;
-  
-  /** Tool definitions */
-  tools: ToolDefinition[];
-  
-  /** Transport type */
-  transport?: 'stdio' | 'http';
-  
-  /** HTTP port (if using http transport) */
-  port?: number;
-  
-  /** Enable logging */
-  logging?: boolean;
-  
-  /** Custom logger */
-  logger?: Logger;
-}
-```
-
----
-
-## Transport Modes
-
-### Stdio (Default)
-
-For process-based communication with AI clients:
-
-```typescript
-const server = createMcpServer({
-  name: 'my-server',
-  transport: 'stdio',
-  tools: [...]
-});
-
-await server.start();
-// Communicates via stdin/stdout
-```
-
-### HTTP
-
-For network-based communication:
-
-```typescript
-const server = createMcpServer({
-  name: 'my-server',
-  transport: 'http',
-  port: 3000,
-  tools: [...]
-});
-
-await server.start();
-// Listening on http://localhost:3000
-```
-
----
-
-## Tool Definition
-
-### ToolDefinition
-
-```typescript
-interface ToolDefinition {
-  /** Tool name (snake_case recommended) */
-  name: string;
-  
-  /** Human-readable description */
-  description: string;
-  
-  /** JSON Schema for input parameters */
-  inputSchema: JSONSchema;
-  
-  /** Tool execution function */
-  execute: (input: unknown, context: ToolContext) => Promise<unknown>;
-}
-```
-
-### ToolContext
-
-```typescript
-interface ToolContext {
-  /** Server configuration */
-  config: ServerConfig;
-  
-  /** Logger instance */
-  logger: Logger;
-  
-  /** Access to other tools */
-  tools: Record<string, ToolDefinition>;
-  
-  /** Request metadata */
-  request: RequestMetadata;
-}
-```
-
----
-
-## Server Methods
-
-### start()
-
-Start the MCP server.
-
-```typescript
-await server.start();
-```
-
-### stop()
-
-Stop the MCP server.
-
-```typescript
-await server.stop();
-```
-
-### addTool()
-
-Add a tool dynamically.
-
-```typescript
-server.addTool({
-  name: 'new_tool',
-  description: 'A new tool',
-  inputSchema: { type: 'object' },
-  execute: async () => ({ result: 'ok' }),
-});
-```
-
-### removeTool()
-
-Remove a tool.
-
-```typescript
-server.removeTool('tool_name');
-```
-
-### listTools()
-
-List all registered tools.
-
-```typescript
-const tools = server.listTools();
-console.log(tools.map(t => t.name));
-```
-
----
-
-## Error Handling
-
-### ToolError
-
-Throw to return an error to the client:
-
-```typescript
-import { ToolError } from '@github-to-mcp/mcp-server';
-
-const tool = {
-  name: 'risky_operation',
-  execute: async ({ path }) => {
-    if (path.includes('..')) {
-      throw new ToolError('Invalid path: directory traversal not allowed');
-    }
-    // ...
   }
-};
-```
-
-### Error Codes
-
-```typescript
-enum ErrorCode {
-  InvalidParams = -32602,
-  InternalError = -32603,
-  ToolNotFound = -32001,
-  ExecutionFailed = -32002,
 }
 ```
 
----
+`GITHUB_TOKEN` is optional. It raises the GitHub API limit from 60 to 5,000 requests per hour and makes private repositories readable. Tools that accept a `github_token` argument use it in place of the variable.
 
-## Middleware
+## Tools
 
-Add middleware for cross-cutting concerns:
+| Tool | What it does |
+|------|--------------|
+| `convert_repo` | Convert a GitHub repository into a complete MCP server (TypeScript or Python) |
+| `list_extracted_tools` | Preview the tools a repository would yield without generating code |
+| `analyze_repo_structure` | Classify a repository and list its extraction sources |
+| `convert_openapi_to_mcp` | Convert an OpenAPI, Swagger, Postman, Insomnia, HAR, AsyncAPI or GraphQL spec into MCP tools |
+| `generate_openapi_spec` | Reverse-engineer an OpenAPI 3.1 spec from source files |
+| `validate_mcp_server` | Check MCP server code for correctness and best practices |
+| `get_tool_template` | Starter template for a new MCP tool |
+| `generate_claude_config` | Claude Desktop config for a server |
+| `generate_cursor_config` | Cursor config for a server |
+| `export_docker` | Dockerfile, docker-compose.yml and .dockerignore for a server |
+| `stream_convert` | Convert a repository with progress events |
+| `list_providers` | Supported AI clients and their MCP config formats |
+| `test_mcp_tool` | Validate a tool definition and generate mock and edge-case inputs |
+| `monitor_mcp_server` | Start an MCP server and report connection, tool and latency health |
+
+Argument details for each tool are in the [package README](https://github.com/nirholas/github-to-mcp/tree/main/packages/mcp-server#readme).
+
+## Resources
+
+- `github-to-mcp://docs/quick-start`
+- `github-to-mcp://docs/extraction-sources`
+- `github-to-mcp://examples/typescript`
+- `github-to-mcp://examples/python`
+
+## Prompts
+
+`analyze_api`, `debug_tool`, `optimize_server`, `create_tool_suite`, `migrate_to_mcp`, `security_review`, `write_documentation`, `compare_implementations`.
+
+## Embedding the server
+
+The package exports the configured `server` (an MCP SDK `Server`) and the `TOOLS` array, so you can connect it to any transport:
 
 ```typescript
-const server = createMcpServer({
-  name: 'my-server',
-  tools: [...],
-  middleware: [
-    // Logging middleware
-    async (tool, input, context, next) => {
-      console.log(`Calling ${tool.name} with`, input);
-      const start = Date.now();
-      const result = await next();
-      console.log(`${tool.name} completed in ${Date.now() - start}ms`);
-      return result;
-    },
-    
-    // Caching middleware
-    async (tool, input, context, next) => {
-      const cacheKey = `${tool.name}:${JSON.stringify(input)}`;
-      const cached = cache.get(cacheKey);
-      if (cached) return cached;
-      const result = await next();
-      cache.set(cacheKey, result);
-      return result;
-    },
-  ],
-});
+import { server, TOOLS } from '@nirholas/github-to-mcp-server';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+
+console.error(`${TOOLS.length} tools`);
+await server.connect(new StdioServerTransport());
 ```
 
----
-
-## Protocol Compliance
-
-This server implements the [Model Context Protocol](https://modelcontextprotocol.io) specification:
-
-- **JSON-RPC 2.0** communication
-- **tools/list** - List available tools
-- **tools/call** - Execute a tool
-- **resources/list** - List resources (optional)
-- **prompts/list** - List prompts (optional)
+Importing the package does not start it; only running the `github-to-mcp-server` binary does.
 
 ---
 

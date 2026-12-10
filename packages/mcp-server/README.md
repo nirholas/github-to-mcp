@@ -1,6 +1,12 @@
-# @github-to-mcp/mcp-server
+# @nirholas/github-to-mcp-server
 
-MCP server that exposes github-to-mcp functionality for AI assistants like Claude Desktop and Cursor.
+[![npm](https://img.shields.io/npm/v/@nirholas/github-to-mcp-server)](https://www.npmjs.com/package/@nirholas/github-to-mcp-server)
+
+`@nirholas/github-to-mcp-server` is an MCP server that converts GitHub repositories and OpenAPI specs into MCP servers from inside Claude Desktop, Claude Code, Cursor or any MCP client. It provides 14 tools, 4 documentation resources and 8 prompts over stdio.
+
+```bash
+npx -y @nirholas/github-to-mcp-server
+```
 
 ## Overview
 
@@ -10,11 +16,13 @@ This MCP server allows AI assistants to convert GitHub repositories into MCP ser
 
 ```bash
 # Install globally
-npm install -g @github-to-mcp/mcp-server
+npm install -g @nirholas/github-to-mcp-server
 
 # Or use npx
-npx @github-to-mcp/mcp-server
+npx -y @nirholas/github-to-mcp-server
 ```
+
+Requires Node.js 22.20+ or 24.5+. Set `GITHUB_TOKEN` to raise the GitHub API limit from 60 to 5,000 requests per hour and to read private repositories; tools that take a `github_token` argument use it in place of the variable.
 
 ## Configuration
 
@@ -27,7 +35,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
   "mcpServers": {
     "github-to-mcp": {
       "command": "npx",
-      "args": ["-y", "@github-to-mcp/mcp-server"],
+      "args": ["-y", "@nirholas/github-to-mcp-server"],
       "env": {
         "GITHUB_TOKEN": "your-github-token"
       }
@@ -45,7 +53,7 @@ Add to `.cursor/mcp.json`:
   "mcpServers": {
     "github-to-mcp": {
       "command": "npx",
-      "args": ["-y", "@github-to-mcp/mcp-server"]
+      "args": ["-y", "@nirholas/github-to-mcp-server"]
     }
   }
 }
@@ -243,6 +251,45 @@ Returns information about:
 
 Each provider includes configuration path, format, and example setup.
 
+### `test_mcp_tool`
+
+Validate an MCP tool definition and generate test inputs: schema checks, mock inputs and edge cases.
+
+```
+Arguments:
+- tool_definition (required): { name, description, inputSchema }
+- generate_mocks: Generate mock input data (default: true)
+- generate_edge_cases: Generate edge case inputs (default: true)
+- validate_schema: Check the JSON Schema is well formed (default: true)
+- output_format: "markdown", "json" or "typescript" (default: markdown)
+```
+
+### `monitor_mcp_server`
+
+Start an MCP server and report its health: connection, tool availability and latency, with recommendations.
+
+```
+Arguments:
+- server_config (required): { command, args, env } used to start the server
+- checks: Any of "connection", "tools", "latency", "memory", "all" (default: all)
+- timeout_ms: Timeout for the checks (default: 30000)
+- tool_samples: Sample calls per tool for latency (default: 3)
+- include_recommendations: Include recommendations (default: true)
+```
+
+## Available Prompts
+
+| Prompt | What it does |
+|--------|--------------|
+| `analyze_api` | Analyze a REST or GraphQL API and plan the MCP tools to build |
+| `debug_tool` | Diagnose and fix an MCP tool that is not working |
+| `optimize_server` | Review an MCP server implementation and suggest optimizations |
+| `create_tool_suite` | Design a suite of MCP tools for a use case |
+| `migrate_to_mcp` | Guide the migration of existing code to MCP tools |
+| `security_review` | Security review of an MCP server implementation |
+| `write_documentation` | Generate documentation for an MCP server |
+| `compare_implementations` | Compare two MCP implementations |
+
 ## Available Resources
 
 The server also provides documentation resources:
@@ -294,4 +341,4 @@ pnpm test
 
 ## License
 
-MIT - See [LICENSE](../../LICENSE) for details.
+Copyright 2026 nirholas. All rights reserved. See [LICENSE](LICENSE).

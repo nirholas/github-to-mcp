@@ -69,6 +69,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.2] - 2026-12-10
+
+npm: `@nirholas/github-to-mcp@1.0.2` and `@nirholas/github-to-mcp-server@1.0.2`.
+
+### Added
+
+- The MCP server is published as `@nirholas/github-to-mcp-server` (`npx -y @nirholas/github-to-mcp-server`) with `mcpName` `io.github.nirholas/github-to-mcp` and a matching server.json for the MCP Registry.
+- README for the core package on npm, and a README FAQ.
+
+### Fixed
+
+- The MCP server package could not install from npm: it depended on the unpublished `@github-to-mcp/openapi-parser` and an npm scope this project does not own. The parser is now bundled and its runtime dependencies declared, and the built bin is tested over stdio.
+- `serverInfo.version` and `github-to-mcp --version` reported a hardcoded 1.0.0; both now read package.json.
+- README CLI examples used flags that do not exist (`--language`, `--output <dir>`); they now use `--output <format>` and `--dir`.
+- The MCP server API docs described functions the package never exported; they now document `server`, `TOOLS`, the 14 tools, 4 resources and 8 prompts.
+- License badge, package metadata and server.json now match LICENSE (all rights reserved).
+
 ## [1.0.0] - 2026-01-11
 
 ### Added

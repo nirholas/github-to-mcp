@@ -14,7 +14,7 @@ npm install @nirholas/github-to-mcp
 |---------|-------------|
 | [`@nirholas/github-to-mcp`](core.md) | Core conversion library |
 | [`@github-to-mcp/openapi-parser`](openapi-parser.md) | OpenAPI/GraphQL parser |
-| [`@github-to-mcp/mcp-server`](mcp-server.md) | MCP server implementation |
+| [`@nirholas/github-to-mcp-server`](mcp-server.md) | MCP server that runs github-to-mcp inside AI assistants |
 
 ## Quick Start
 

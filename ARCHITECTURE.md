@@ -356,7 +356,7 @@ const spec = await generateOpenApiFromCode('./src', {
 });
 ```
 
-### 3. `@github-to-mcp/mcp-server` (packages/mcp-server)
+### 3. `@nirholas/github-to-mcp-server` (packages/mcp-server)
 
 **Purpose**: MCP server that exposes github-to-mcp as tools
 
@@ -375,14 +375,14 @@ const spec = await generateOpenApiFromCode('./src', {
 
 ```bash
 # Start MCP server
-npx @github-to-mcp/mcp-server
+npx -y @nirholas/github-to-mcp-server
 
 # Configure in Claude Desktop
 {
   "mcpServers": {
     "github-to-mcp": {
       "command": "npx",
-      "args": ["@github-to-mcp/mcp-server"]
+      "args": ["-y", "@nirholas/github-to-mcp-server"]
     }
   }
 }
@@ -1094,7 +1094,7 @@ npx @github-to-mcp/openapi-parser generate \
   --output openapi.json
 
 # Start MCP server
-npx @github-to-mcp/mcp-server
+npx -y @nirholas/github-to-mcp-server
 ```
 
 ---

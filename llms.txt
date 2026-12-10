@@ -27,7 +27,7 @@ Quick start from a clone: `pnpm install`, build with `pnpm --filter @github-to-m
 - [packages/core](https://github.com/nirholas/github-to-mcp/blob/main/packages/core/src/index.ts): conversion engine and CLI (`@nirholas/github-to-mcp`); `generateFromGithub(url, options)` returns `{ tools, classification, generate(), save(dir) }`
 - [packages/core/src/github-client.ts](https://github.com/nirholas/github-to-mcp/blob/main/packages/core/src/github-client.ts): GitHub API access; 404 means absent, rate limits raise an error that names GITHUB_TOKEN
 - [packages/openapi-parser](https://github.com/nirholas/github-to-mcp/blob/main/packages/openapi-parser/src/index.ts): `parseSpec()` for OpenAPI, AsyncAPI, GraphQL, gRPC, Postman, Insomnia and HAR; ships the `mcp-convert` CLI
-- [packages/mcp-server](https://github.com/nirholas/github-to-mcp/blob/main/packages/mcp-server/README.md): an MCP server that exposes the converter to AI assistants (convert_repo, convert_openapi_to_mcp, list_extracted_tools and more, 14 tools in total)
+- [packages/mcp-server](https://github.com/nirholas/github-to-mcp/blob/main/packages/mcp-server/README.md): `@nirholas/github-to-mcp-server` on npm, an MCP server that exposes the converter to AI assistants (convert_repo, convert_openapi_to_mcp, list_extracted_tools and more, 14 tools in total)
 - [packages/registry](https://github.com/nirholas/github-to-mcp/blob/main/packages/registry/src/index.ts): registry of pre-converted servers
 - [apps/web](https://github.com/nirholas/github-to-mcp/blob/main/apps/web): Next.js web interface and playground
 - [apps/vscode](https://github.com/nirholas/github-to-mcp/blob/main/apps/vscode): VS Code extension

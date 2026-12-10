@@ -54,7 +54,7 @@ Options are documented in https://github.com/nirholas/github-to-mcp/blob/main/mk
 ## Other packages
 
 - `@github-to-mcp/openapi-parser`: `parseSpec(input, { format })` returns `{ info, tools, auth }` for OpenAPI, AsyncAPI, GraphQL, gRPC, Postman, Insomnia and HAR. The `mcp-convert` binary is its CLI.
-- `@github-to-mcp/mcp-server`: an MCP server (stdio) exposing the converter as 14 tools such as `convert_repo`, `list_extracted_tools`, `validate_mcp_server`, `generate_claude_config`, `generate_cursor_config`, `analyze_repo_structure`, `convert_openapi_to_mcp` and `get_tool_template`.
+- `@nirholas/github-to-mcp-server` (`npx -y @nirholas/github-to-mcp-server`): an MCP server (stdio) exposing the converter as 14 tools such as `convert_repo`, `list_extracted_tools`, `validate_mcp_server`, `generate_claude_config`, `generate_cursor_config`, `analyze_repo_structure`, `convert_openapi_to_mcp` and `get_tool_template`.
 - `@github-to-mcp/registry`: a registry of pre-converted servers.
 - `apps/web`: Next.js web UI and playground. `apps/vscode`: VS Code extension.
 

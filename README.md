@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://opensource.org/licenses/Apache-2.0"><img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-All%20rights%20reserved-lightgrey.svg" alt="License: all rights reserved" /></a>
   <a href="https://www.npmjs.com/package/@nirholas/github-to-mcp"><img src="https://img.shields.io/npm/v/@nirholas/github-to-mcp.svg" alt="npm version" /></a>
   <a href="https://github.com/nirholas/github-to-mcp/stargazers"><img src="https://img.shields.io/github/stars/nirholas/github-to-mcp.svg?style=social" alt="GitHub Stars" /></a>
 </p>
@@ -24,6 +24,15 @@
   <a href="#-features">✨ Features</a> •
   <a href="https://github-to-mcp-docs.modelcontextprotocol.name">📖 Docs</a>
 </p>
+
+---
+
+**GitHub to MCP** is a code generator that turns any GitHub repository or OpenAPI spec into a working Model Context Protocol (MCP) server, extracting tools from OpenAPI and GraphQL specs, source code and READMEs, and emitting a TypeScript or Python server with its client config. Run it from the [web app](https://github-to-mcp.modelcontextprotocol.name), the `github-to-mcp` CLI, the library, or as an MCP server inside your AI assistant:
+
+```bash
+npx -y @nirholas/github-to-mcp https://github.com/stripe/stripe-node   # CLI: writes ./mcp-tools
+npx -y @nirholas/github-to-mcp-server                                   # MCP server for Claude, Cursor and others
+```
 
 ---
 
@@ -48,6 +57,7 @@
 - [Limitations](#%EF%B8%8F-limitations)
 - [Troubleshooting](#-troubleshooting)
 - [Contributing](#-contributing)
+- [FAQ](#-faq)
 - [License](#-license)
 
 ---
@@ -91,12 +101,28 @@ This project generates MCP servers from GitHub repositories, automatically creat
 
 ### 🌐 Web UI (Easiest)
 
-Visit **[github-to-mcp.modelcontextprotocol.name](https://github-to-mcp.modelcontextprotocol.name)** — Paste any GitHub URL, click Generate, download your MCP server.
+Visit **[github-to-mcp.modelcontextprotocol.name](https://github-to-mcp.modelcontextprotocol.name)**, paste any GitHub URL, click Generate and download your MCP server.
 
 ### 💻 CLI (One Command)
 
 ```bash
-npx @nirholas/github-to-mcp https://github.com/stripe/stripe-node
+npx -y @nirholas/github-to-mcp https://github.com/stripe/stripe-node
+```
+
+### 🤖 Inside your AI assistant (MCP server)
+
+[`@nirholas/github-to-mcp-server`](packages/mcp-server/README.md) gives Claude Desktop, Claude Code, Cursor or any MCP client 14 tools (`convert_repo`, `list_extracted_tools`, `convert_openapi_to_mcp`, `generate_openapi_spec`, `export_docker` and more), 4 resources and 8 prompts:
+
+```json
+{
+  "mcpServers": {
+    "github-to-mcp": {
+      "command": "npx",
+      "args": ["-y", "@nirholas/github-to-mcp-server"],
+      "env": { "GITHUB_TOKEN": "ghp_xxxx" }
+    }
+  }
+}
 ```
 
 ### 📦 Programmatic (For Automation)
@@ -212,23 +238,26 @@ The web interface also provides an interactive playground where you can test gen
 
 ### 💻 Command Line Interface
 
-After building the project locally, you can use the CLI:
+Run the published CLI with `npx -y @nirholas/github-to-mcp`, or `node packages/core/dist/cli.mjs` after building locally:
 
 ```bash
-# Basic usage
-node packages/core/dist/cli.mjs https://github.com/owner/repo
+# Basic usage (writes a TypeScript server to ./mcp-tools)
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo
 
 # Specify output directory
-node packages/core/dist/cli.mjs https://github.com/owner/repo --output ./my-mcp-server
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --dir ./my-mcp-server
 
-# Generate Python instead of TypeScript
-node packages/core/dist/cli.mjs https://github.com/owner/repo --language python
+# Generate Python instead of TypeScript (or json for the raw tool list)
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --output python
 
 # Include only specific extraction sources
-node packages/core/dist/cli.mjs https://github.com/owner/repo --sources openapi,readme
+npx -y @nirholas/github-to-mcp https://github.com/owner/repo --sources openapi,readme
 
 # Use a GitHub token for private repos or higher rate limits
-GITHUB_TOKEN=ghp_xxx node packages/core/dist/cli.mjs https://github.com/owner/repo
+GITHUB_TOKEN=ghp_xxx npx -y @nirholas/github-to-mcp https://github.com/owner/repo
+
+# Validate a generated server file
+npx -y @nirholas/github-to-mcp validate ./mcp-tools/server.ts
 ```
 
 ### 📦 Programmatic API
@@ -1019,9 +1048,34 @@ When reporting issues, please include:
 
 ---
 
+## ❓ FAQ
+
+### What is GitHub to MCP?
+A code generator that converts a GitHub repository or an OpenAPI spec into an MCP server. It classifies the repository, extracts tools from OpenAPI/Swagger specs, GraphQL schemas, source code and the README, and writes a TypeScript or Python server plus client configuration.
+
+### How do I use it from Claude, Cursor or another AI assistant?
+Add `npx -y @nirholas/github-to-mcp-server` as a stdio MCP server (config above). Then ask, for example, "Convert the fastapi/fastapi repo into an MCP server" and the assistant calls `convert_repo`. A hosted Streamable HTTP endpoint with two read-only tools is also available at `https://modelcontextprotocol.name/mcp/github-to-mcp`.
+
+### Do I need a GitHub token?
+No for public repositories. Without `GITHUB_TOKEN` the GitHub API allows 60 requests per hour; with a token it allows 5,000 and private repositories become readable.
+
+### Which languages can the generated server be written in?
+TypeScript (default) or Python with the CLI's `--output python`.
+
+### Which repositories can it read?
+Public GitHub repositories, and private ones when a token is set. Specs and source code in many languages are analyzed; see [Supported Input Formats](#-supported-input-formats).
+
+### Which Node.js version does it need?
+Node.js 22.20+ or 24.5+.
+
+### What license is it under?
+All rights reserved. See [LICENSE](LICENSE).
+
+---
+
 ## 📄 License
 
-Apache 2.0. See [LICENSE](LICENSE) for details.
+Copyright 2026 nirholas. All rights reserved. See [LICENSE](LICENSE).
 
 ---
 
@@ -1047,7 +1101,7 @@ Apache 2.0. See [LICENSE](LICENSE) for details.
 
 ## 🌐 Live HTTP Deployment
 
-**GitHub to MCP** is deployed and accessible over HTTP via [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#streamable-http) transport — no local installation required.
+**GitHub to MCP** is deployed and accessible over HTTP via [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#streamable-http) transport, with no local installation required.
 
 **Endpoint:**
 
@@ -1105,10 +1159,9 @@ curl -X POST https://modelcontextprotocol.name/mcp/github-to-mcp \
 
 ### Also Available On
 
-- **[SperaxOS](https://github.com/nirholas/github-to-mcp)** — Browse and install from the [MCP marketplace](https://github.com/nirholas/github-to-mcp/community/mcp)
-- **All 27 MCP servers** — See the full catalog at [modelcontextprotocol.name](https://modelcontextprotocol.name)
+- **All gateway servers**: see the full catalog at [modelcontextprotocol.name](https://modelcontextprotocol.name)
 
-> Powered by [modelcontextprotocol.name](https://modelcontextprotocol.name) — the open MCP HTTP gateway
+> Powered by [modelcontextprotocol.name](https://modelcontextprotocol.name), the open MCP HTTP gateway
 
 ## Documentation
 
