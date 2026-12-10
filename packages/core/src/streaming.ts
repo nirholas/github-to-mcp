@@ -636,6 +636,7 @@ export class StreamingGenerator {
         metadata,
         generate: () => generator['generateCode'](uniqueTools, repoMeta.repo, repoMeta.owner, outputLanguage),
         generatePython: () => pythonGenerator.generateServer(uniqueTools, repoMeta.repo, repoMeta.owner),
+        files: (language: OutputLanguage = outputLanguage) => generator['renderFiles'](uniqueTools, repoMeta.repo, repoMeta.owner, skipped, language),
         save: async (outputDir: string) => generator['saveToFiles'](uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped, outputLanguage)
       };
 

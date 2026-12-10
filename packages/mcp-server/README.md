@@ -68,7 +68,7 @@ Convert a GitHub repository into a complete MCP server implementation.
 ```
 Arguments:
 - github_url (required): The GitHub repository URL
-- output_language: "typescript" or "python" (default: typescript)
+- output_language: "typescript", "python" or "go" (default: typescript)
 - sources: Array of extraction sources to use
 - github_token: GitHub token for private repos
 ```
@@ -168,6 +168,7 @@ Arguments:
 ```
 
 **Example:**
+
 ```json
 {
   "files": [
@@ -186,32 +187,28 @@ Arguments:
 
 ### `export_docker`
 
-Generate Docker configuration files for deploying an MCP server.
+Generate a Dockerfile, docker-compose.yml and .dockerignore for a server written by github-to-mcp. The files match what the generator writes (TypeScript: `index.ts` and `package.json`, run with Node 22.18 or newer; Python: `server.py` and `requirements.txt`; Go: `main.go` and `go.mod`, built in a multi-stage image). Generated servers speak MCP over stdio and listen on no port, so the image exposes no port and has no health check. Start it with an open stdin: `docker run -i --rm <image>`.
 
 ```
 Arguments:
-- language (required): "typescript" or "python"
-- server_name: Custom name for the server (default: "mcp-server")
-- port: Port number for the server
-- include_healthcheck: Include Docker healthcheck (default: false)
-- env_vars: Environment variables as key-value pairs
+- language (required): "typescript", "python" or "go"
+- server_name: Name for the Docker service and image (default: "mcp-server")
+- env_vars: Environment variables baked into the image, for example API_BASE_URL (not for secrets: pass those with docker run -e)
 ```
 
 **Example:**
+
 ```json
 {
   "language": "typescript",
   "server_name": "my-mcp-server",
-  "port": 3000,
-  "include_healthcheck": true,
   "env_vars": {
-    "API_KEY": "secret",
-    "DEBUG": "true"
+    "API_BASE_URL": "https://api.example.com"
   }
 }
 ```
 
-Returns Dockerfile, docker-compose.yml, and .dockerignore files.
+Returns the three files, the `docker build` and `docker run -i` commands, and the MCP client entry that starts the container.
 
 ### `stream_convert`
 
@@ -220,12 +217,13 @@ Convert a GitHub repository with real-time progress updates (streaming).
 ```
 Arguments:
 - github_url (required): GitHub repository URL
-- output_language: "typescript" or "python"
+- output_language: "typescript", "python" or "go"
 - sources: Array of extraction sources
 - github_token: GitHub token for private repos
 ```
 
 Returns a stream of progress events showing:
+
 - Repository cloning
 - File analysis
 - Tool extraction
@@ -241,6 +239,7 @@ Arguments:
 ```
 
 Returns information about:
+
 - Claude Desktop
 - Cursor
 - VS Code Copilot
@@ -279,16 +278,16 @@ Arguments:
 
 ## Available Prompts
 
-| Prompt | What it does |
-|--------|--------------|
-| `analyze_api` | Analyze a REST or GraphQL API and plan the MCP tools to build |
-| `debug_tool` | Diagnose and fix an MCP tool that is not working |
-| `optimize_server` | Review an MCP server implementation and suggest optimizations |
-| `create_tool_suite` | Design a suite of MCP tools for a use case |
-| `migrate_to_mcp` | Guide the migration of existing code to MCP tools |
-| `security_review` | Security review of an MCP server implementation |
-| `write_documentation` | Generate documentation for an MCP server |
-| `compare_implementations` | Compare two MCP implementations |
+| Prompt                    | What it does                                                  |
+| ------------------------- | ------------------------------------------------------------- |
+| `analyze_api`             | Analyze a REST or GraphQL API and plan the MCP tools to build |
+| `debug_tool`              | Diagnose and fix an MCP tool that is not working              |
+| `optimize_server`         | Review an MCP server implementation and suggest optimizations |
+| `create_tool_suite`       | Design a suite of MCP tools for a use case                    |
+| `migrate_to_mcp`          | Guide the migration of existing code to MCP tools             |
+| `security_review`         | Security review of an MCP server implementation               |
+| `write_documentation`     | Generate documentation for an MCP server                      |
+| `compare_implementations` | Compare two MCP implementations                               |
 
 ## Available Resources
 

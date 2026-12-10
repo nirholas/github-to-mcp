@@ -720,10 +720,6 @@ github-to-mcp/
 │   │   └── 📂 openapi/            # OpenAPI test specs
 │   └── 📂 integration/            # Integration test files
 │
-├── 📂 templates/                  # Code generation templates
-│   ├── Dockerfile.python.template
-│   └── Dockerfile.typescript.template
-│
 ├── package.json                   # Root package configuration
 ├── pnpm-workspace.yaml            # pnpm workspace configuration
 ├── tsconfig.json                  # TypeScript configuration

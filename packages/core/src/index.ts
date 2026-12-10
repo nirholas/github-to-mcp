@@ -168,6 +168,7 @@ export class GithubToMcpGenerator {
       metadata,
       generate: () => this.generateCode(uniqueTools, repoMeta.repo, repoMeta.owner, outputLanguage),
       generatePython: () => this.pythonGenerator.generateServer(uniqueTools, repoMeta.repo, repoMeta.owner),
+      files: (language: OutputLanguage = outputLanguage) => this.renderFiles(uniqueTools, repoMeta.repo, repoMeta.owner, skipped, language),
       save: async (outputDir: string) => this.saveToFiles(uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped, outputLanguage)
     };
 
@@ -596,45 +597,60 @@ main().catch(console.error);
     language: OutputLanguage = 'typescript'
   ): Promise<void> {
     await fs.mkdir(outputDir, { recursive: true });
-    const tools = allTools.filter(isCallable);
+    const files = this.renderFiles(allTools, repoName, owner, skipped, language);
+    for (const [name, content] of Object.entries(files)) {
+      await fs.writeFile(path.join(outputDir, name), content);
+    }
+  }
 
-    await fs.writeFile(path.join(outputDir, 'README.md'), this.generateReadme(tools, repoName, skipped, language));
+  /**
+   * The files `save` writes, by file name, without touching the disk. Lets a caller that
+   * cannot write files (the web app building a download) hand out exactly what the CLI writes.
+   */
+  private renderFiles(
+    allTools: ExtractedTool[],
+    repoName: string,
+    owner: string,
+    skipped: SkippedTool[] = [],
+    language: OutputLanguage = 'typescript'
+  ): Record<string, string> {
+    const tools = allTools.filter(isCallable);
+    const files: Record<string, string> = {
+      'README.md': this.generateReadme(tools, repoName, skipped, language),
+    };
 
     if (language === 'python') {
-      await fs.writeFile(path.join(outputDir, 'server.py'), this.generateCode(tools, repoName, owner, 'python'));
-      await fs.writeFile(path.join(outputDir, 'requirements.txt'), this.pythonGenerator.generateRequirements());
-      return;
+      files['server.py'] = this.generateCode(tools, repoName, owner, 'python');
+      files['requirements.txt'] = this.pythonGenerator.generateRequirements();
+      return files;
     }
     if (language === 'go') {
-      await fs.writeFile(path.join(outputDir, 'main.go'), this.generateCode(tools, repoName, owner, 'go'));
-      await fs.writeFile(path.join(outputDir, 'go.mod'), this.goGenerator.generateGoMod(repoName));
-      return;
+      files['main.go'] = this.generateCode(tools, repoName, owner, 'go');
+      files['go.mod'] = this.goGenerator.generateGoMod(repoName);
+      return files;
     }
 
-    // Generate main server file
-    const serverCode = this.generateCode(tools, repoName, owner);
-    await fs.writeFile(path.join(outputDir, 'index.ts'), serverCode);
-
-    // Generate package.json
-    const packageJson = {
-      name: `${repoName}-mcp`,
-      version: '1.0.0',
-      type: 'module',
-      scripts: {
-        start: 'node index.ts'
+    files['index.ts'] = this.generateCode(tools, repoName, owner);
+    files['package.json'] = JSON.stringify(
+      {
+        name: `${repoName}-mcp`,
+        version: '1.0.0',
+        type: 'module',
+        scripts: {
+          start: 'node index.ts'
+        },
+        engines: {
+          // Node strips TypeScript types natively from 22.18 onwards.
+          node: '>=22.18'
+        },
+        dependencies: {
+          '@modelcontextprotocol/sdk': '^1.0.0'
+        }
       },
-      engines: {
-        // Node strips TypeScript types natively from 22.18 onwards.
-        node: '>=22.18'
-      },
-      dependencies: {
-        '@modelcontextprotocol/sdk': '^1.0.0'
-      }
-    };
-    await fs.writeFile(
-      path.join(outputDir, 'package.json'),
-      JSON.stringify(packageJson, null, 2)
+      null,
+      2
     );
+    return files;
   }
 
   /**
@@ -806,3 +822,16 @@ export { JavaExtractor } from './extractors/java-extractor';
 // Export language-specific generators
 export { PythonGenerator } from './python-generator';
 export { GoGenerator } from './go-generator';
+
+// Dockerfile, Compose and .dockerignore for the servers `result.save(dir)` writes
+export {
+  DockerGenerator,
+  dockerGenerator,
+  generateDockerfile,
+  generateDockerCompose,
+  generateDockerIgnore,
+  dockerImageName,
+  type DockerOptions,
+  type DockerComposeOptions,
+  type DockerSubject
+} from './docker-generator';

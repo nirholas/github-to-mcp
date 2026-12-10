@@ -4,14 +4,28 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GithubToMcpGenerator } from '../index';
 
 type Writer = {
   generateUniversalTools(owner: string, repo: string): unknown[];
-  saveToFiles(tools: unknown[], repo: string, owner: string, dir: string): Promise<void>;
+  saveToFiles(
+    tools: unknown[],
+    repo: string,
+    owner: string,
+    dir: string,
+    skipped?: unknown[],
+    language?: 'typescript' | 'python' | 'go'
+  ): Promise<void>;
+  renderFiles(
+    tools: unknown[],
+    repo: string,
+    owner: string,
+    skipped?: unknown[],
+    language?: 'typescript' | 'python' | 'go'
+  ): Record<string, string>;
 };
 
 let dir: string;
@@ -52,5 +66,23 @@ describe('generated server output', () => {
     expect(readme).toContain('22.18');
     expect(readme).toContain('GITHUB_TOKEN');
     expect(readme).not.toContain('node index.ts');
+  });
+});
+
+describe('files() matches what save() writes', () => {
+  it.each(['typescript', 'python', 'go'] as const)('for the %s server', async (language) => {
+    const generator = new GithubToMcpGenerator() as unknown as Writer;
+    const tools = generator.generateUniversalTools('acme', 'widgets');
+    const out = await mkdtemp(join(tmpdir(), `g2m-files-${language}-`));
+    try {
+      await generator.saveToFiles(tools, 'widgets', 'acme', out, [], language);
+      const rendered = generator.renderFiles(tools, 'widgets', 'acme', [], language);
+      expect(Object.keys(rendered).sort()).toEqual((await readdir(out)).sort());
+      for (const [name, content] of Object.entries(rendered)) {
+        expect(await readFile(join(out, name), 'utf8')).toBe(content);
+      }
+    } finally {
+      await rm(out, { recursive: true, force: true });
+    }
   });
 });

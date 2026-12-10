@@ -30,14 +30,14 @@
 
 ### Technology Stack
 
-| Layer | Technologies |
-|-------|-------------|
-| **Frontend** | Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion |
-| **Backend Core** | Node.js, TypeScript, Octokit (GitHub API) |
-| **Parsers** | OpenAPI Parser, GraphQL Parser, AST Parsers |
-| **Build System** | pnpm workspaces, tsup, Next.js |
-| **Testing** | Vitest, React Testing Library |
-| **Deployment** | Vercel (Web), npm (CLI/Packages) |
+| Layer            | Technologies                                                  |
+| ---------------- | ------------------------------------------------------------- |
+| **Frontend**     | Next.js 14, React 18, TypeScript, Tailwind CSS, Framer Motion |
+| **Backend Core** | Node.js, TypeScript, Octokit (GitHub API)                     |
+| **Parsers**      | OpenAPI Parser, GraphQL Parser, AST Parsers                   |
+| **Build System** | pnpm workspaces, tsup, Next.js                                |
+| **Testing**      | Vitest, React Testing Library                                 |
+| **Deployment**   | Vercel (Web), npm (CLI/Packages)                              |
 
 ---
 
@@ -57,8 +57,6 @@ github-to-mcp/
 │
 ├── 📁 tests/                       # Integration tests
 │   └── fixtures/                   # Test fixtures
-│
-├── 📁 templates/                   # Code generation templates
 │
 ├── 📄 pnpm-workspace.yaml         # pnpm workspace configuration
 ├── 📄 package.json                # Root package.json
@@ -146,7 +144,8 @@ github-to-mcp/
 │  - TypeScript MCP Server                                         │
 │  - Python MCP Server                                             │
 │  - Configuration files (JSON)                                    │
-│  - Docker deployment files                                       │
+│  - Go MCP Server (go.mod + main.go)                              │
+│  - Dockerfile, docker-compose.yml and .dockerignore (web zip)    │
 │  - OpenAPI specification                                         │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -170,38 +169,38 @@ github-to-mcp/
 
 #### Key Files
 
-| File | Purpose |
-|------|---------|
-| `src/index.ts` | Main generator class and exports |
-| `src/github-client.ts` | GitHub API client with caching |
-| `src/readme-extractor.ts` | Extract tools from README |
-| `src/code-extractor.ts` | AST-based code analysis |
-| `src/graphql-extractor.ts` | GraphQL schema parser |
-| `src/mcp-introspector.ts` | MCP server detection |
-| `src/python-generator.ts` | Python code generation |
-| `src/docker-generator.ts` | Dockerfile generation |
-| `src/cli.ts` | Command-line interface |
-| `src/types.ts` | TypeScript type definitions |
+| File                       | Purpose                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/index.ts`             | Main generator class and exports                                                                       |
+| `src/github-client.ts`     | GitHub API client with caching                                                                         |
+| `src/readme-extractor.ts`  | Extract tools from README                                                                              |
+| `src/code-extractor.ts`    | AST-based code analysis                                                                                |
+| `src/graphql-extractor.ts` | GraphQL schema parser                                                                                  |
+| `src/mcp-introspector.ts`  | MCP server detection                                                                                   |
+| `src/python-generator.ts`  | Python code generation                                                                                 |
+| `src/docker-generator.ts`  | Dockerfile, Compose and .dockerignore for the saved TypeScript, Python and Go servers (stdio, no port) |
+| `src/cli.ts`               | Command-line interface                                                                                 |
+| `src/types.ts`             | TypeScript type definitions                                                                            |
 
 #### Main Class: `GithubToMcpGenerator`
 
 ```typescript
 class GithubToMcpGenerator {
-  constructor(options: GithubToMcpOptions)
-  
-  async generate(githubUrl: string): Promise<GenerationResult>
-  
+  constructor(options: GithubToMcpOptions);
+
+  async generate(githubUrl: string): Promise<GenerationResult>;
+
   // Private methods
-  private async classifyRepo()
-  private async extractFromOpenApi()
-  private async extractFromReadme()
-  private async extractFromCode()
-  private async extractFromGraphQL()
-  private async introspectMcpServer()
-  private generateUniversalTools()
-  private deduplicateTools()
-  private async generateCode()
-  private async saveToFiles()
+  private async classifyRepo();
+  private async extractFromOpenApi();
+  private async extractFromReadme();
+  private async extractFromCode();
+  private async extractFromGraphQL();
+  private async introspectMcpServer();
+  private generateUniversalTools();
+  private deduplicateTools();
+  private async generateCode();
+  private async saveToFiles();
 }
 ```
 
@@ -244,28 +243,28 @@ const universalTools = generateUniversalTools();
 interface GithubToMcpOptions {
   // Sources to extract from
   sources?: ('readme' | 'openapi' | 'graphql' | 'code')[];
-  
+
   // Output language
   outputLanguage?: 'typescript' | 'python' | 'go';
-  
+
   // Naming conventions
   naming?: {
     prefix?: string;
     suffix?: string;
     style?: 'camelCase' | 'snake_case' | 'kebab-case';
   };
-  
+
   // GitHub authentication
   githubToken?: string;
-  
+
   // Caching options
   cache?: boolean;
   cacheDir?: string;
   cacheTTL?: {
-    metadata?: number;  // Default: 3600s
-    files?: number;     // Default: 900s
+    metadata?: number; // Default: 3600s
+    files?: number; // Default: 900s
   };
-  
+
   // Rate limiting
   rateLimit?: {
     maxRequests: number;
@@ -284,10 +283,11 @@ interface GenerationResult {
   sources: SourceBreakdown[];
   classification: RepoClassification;
   metadata: RepositoryMetadata;
-  
+
   // Generation methods
-  generate(): string;              // TypeScript code
-  generatePython(): string;        // Python code
+  generate(): string; // TypeScript code
+  generatePython(): string; // Python code
+  files(language?: OutputLanguage): Record<string, string>; // what save() writes, in memory
   save(outputDir: string): Promise<void>;
 }
 ```
@@ -307,28 +307,28 @@ interface GenerationResult {
 
 #### Key Files
 
-| File | Purpose |
-|------|---------|
-| `src/parser.ts` | OpenAPI spec parsing |
-| `src/analyzer.ts` | Endpoint analysis |
-| `src/transformer.ts` | OpenAPI → MCP conversion |
-| `src/generator.ts` | Code generation |
-| `src/ref-resolver.ts` | $ref resolution |
-| `src/graphql-parser.ts` | GraphQL parsing |
-| `src/postman-parser.ts` | Postman parsing |
-| `src/asyncapi-parser.ts` | AsyncAPI parsing |
-| `src/generators/` | Framework-specific generators |
+| File                     | Purpose                       |
+| ------------------------ | ----------------------------- |
+| `src/parser.ts`          | OpenAPI spec parsing          |
+| `src/analyzer.ts`        | Endpoint analysis             |
+| `src/transformer.ts`     | OpenAPI → MCP conversion      |
+| `src/generator.ts`       | Code generation               |
+| `src/ref-resolver.ts`    | $ref resolution               |
+| `src/graphql-parser.ts`  | GraphQL parsing               |
+| `src/postman-parser.ts`  | Postman parsing               |
+| `src/asyncapi-parser.ts` | AsyncAPI parsing              |
+| `src/generators/`        | Framework-specific generators |
 
 #### Main Class: `OpenApiToMcp`
 
 ```typescript
 class OpenApiToMcp {
-  constructor(config: ConverterConfig)
-  
-  async convert(): Promise<ConversionStats>
-  async getMcpTools(): Promise<McpToolDefinition[]>
-  async generateCode(format: 'typescript' | 'python'): Promise<string>
-  async save(): Promise<void>
+  constructor(config: ConverterConfig);
+
+  async convert(): Promise<ConversionStats>;
+  async getMcpTools(): Promise<McpToolDefinition[]>;
+  async generateCode(format: 'typescript' | 'python'): Promise<string>;
+  async save(): Promise<void>;
 }
 ```
 
@@ -348,10 +348,10 @@ const nextAnalyzer = new NextJSAnalyzer();
 const endpoints = await nextAnalyzer.analyze(['./app/**/*.ts']);
 
 // Generate OpenAPI from code
-const spec = await generateOpenApiFromCode('./src', { 
+const spec = await generateOpenApiFromCode('./src', {
   framework: 'express',
   title: 'My API',
-  version: '1.0.0'
+  version: '1.0.0',
 });
 ```
 
@@ -361,14 +361,14 @@ const spec = await generateOpenApiFromCode('./src', {
 
 #### Exposed Tools
 
-| Tool | Description |
-|------|-------------|
-| `convert_repo` | Convert GitHub repo to MCP server |
-| `list_extracted_tools` | Preview extractable tools |
-| `generate_openapi` | Generate OpenAPI from code |
-| `stream_convert` | Server-Sent Events conversion |
-| `export_docker` | Generate Docker deployment |
-| `list_providers` | List supported Git providers |
+| Tool                   | Description                                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `convert_repo`         | Convert GitHub repo to MCP server                                                                                      |
+| `list_extracted_tools` | Preview extractable tools                                                                                              |
+| `generate_openapi`     | Generate OpenAPI from code                                                                                             |
+| `stream_convert`       | Server-Sent Events conversion                                                                                          |
+| `export_docker`        | Dockerfile, Compose file and .dockerignore for a generated server (typescript, python or go; run with `docker run -i`) |
+| `list_providers`       | List supported Git providers                                                                                           |
 
 #### Usage
 
@@ -393,7 +393,7 @@ npx -y @nirholas/github-to-mcp-server
 
 ### Technology Stack
 
-- **Framework**: Next.js 14 (App Router)
+- **Framework**: Next.js 15 (App Router)
 - **UI**: React 18, TypeScript
 - **Styling**: Tailwind CSS, Framer Motion
 - **Components**: Radix UI primitives
@@ -422,7 +422,7 @@ apps/web/
 │   │
 │   └── api/                       # API routes
 │       ├── convert/route.ts
-│       ├── stream/route.ts
+│       ├── convert/stream/route.ts
 │       └── generate-openapi/route.ts
 │
 ├── components/                    # React components
@@ -441,12 +441,6 @@ apps/web/
 │   │   ├── ConfigTabs.tsx
 │   │   └── LoadingSteps.tsx
 │   │
-│   ├── streaming/                 # Streaming components
-│   │   └── StreamingProgress.tsx
-│   │
-│   ├── docker/                    # Docker export
-│   │   └── DockerExport.tsx
-│   │
 │   ├── install/                   # Installation
 │   │   └── OneClickInstall.tsx
 │   │
@@ -461,10 +455,9 @@ apps/web/
 │       └── tabs.tsx
 │
 ├── hooks/                         # Custom React hooks
-│   ├── useStreaming.ts
+│   ├── use-streaming-conversion.ts
 │   ├── useBatchConversion.ts
-│   ├── usePlatformDetection.ts
-│   └── useDockerConfig.ts
+│   └── usePlatformDetection.ts
 │
 ├── lib/                           # Utilities
 │   ├── utils.ts
@@ -479,6 +472,7 @@ apps/web/
 #### 1. Landing Page (`app/page.tsx`)
 
 Features:
+
 - Hero section with particle background
 - Feature showcase
 - "How It Works" diagram
@@ -488,17 +482,19 @@ Features:
 #### 2. Convert Page (`app/convert/page.tsx`)
 
 Features:
+
 - URL parameter support (`?url=...`)
 - Loading states with animated steps
 - Conversion result display
 - Tool list with expandable cards
-- Configuration tabs (Claude, Cursor, OpenAI)
-- Download options (Code, Config, Docker)
+- Configuration tabs (Claude Desktop, Cursor, VS Code, Claude Code)
+- Download options (zip of the files `result.save()` writes plus a Dockerfile, single files, tools JSON)
 - Conversion history (localStorage)
 
 #### 3. Batch Convert Page (`app/batch/`)
 
 Features:
+
 - Multi-URL input (paste, file import, drag-to-reorder)
 - Parallel conversion (configurable concurrency)
 - Real-time progress per repo
@@ -508,88 +504,27 @@ Features:
 #### 4. Playground Page (`app/playground/`)
 
 Features:
-- Interactive tool tester
-- Execute tools with custom inputs
+
+- Connects to a real MCP server (HTTP, SSE, or stdio where the host allows starting processes)
+- Lists the server's real tools, resources and prompts, and calls them with custom inputs
 - JSON schema validation
 - Response visualization
 - History tracking
+- Where tools cannot run (a deployed host without local execution) it says so and shows the command to run locally
 
 ### Core Components
 
-#### StreamingProgress Component
+#### LoadingSteps Component
 
-**File**: `components/streaming/StreamingProgress.tsx`
+**File**: `components/convert/LoadingSteps.tsx`
 
-**Purpose**: Real-time conversion progress via Server-Sent Events
-
-**Features**:
-- SSE connection to `/api/stream`
-- Animated progress bar (0-100%)
-- Step indicators (fetch → analyze → extract → generate)
-- Live tool discovery with framer-motion
-- Elapsed time tracking
-- Live log viewer (50-message history)
-- Connection status (connecting, streaming, complete, error)
-- Pause/cancel/retry controls
-
-**Props**:
-```typescript
-interface StreamingProgressProps {
-  url: string;
-  onComplete: (result: ConversionResult) => void;
-  onError: (error: string) => void;
-  onCancel?: () => void;
-  autoStart?: boolean;
-}
-```
-
-**Usage**:
-```tsx
-<StreamingProgress
-  url="https://github.com/owner/repo"
-  onComplete={(result) => console.log(result)}
-  onError={(error) => console.error(error)}
-  autoStart={true}
-/>
-```
-
-#### DockerExport Component
-
-**File**: `components/docker/DockerExport.tsx`
-
-**Purpose**: Generate Dockerfile and docker-compose for MCP servers
+**Purpose**: Show the real progress of a conversion
 
 **Features**:
-- Interactive Dockerfile generator
-- Multi-stage build support
-- Base image selection (Node, Python variants)
-- Health check configuration
-- Non-root user execution
-- OCI labels
-- Preview tabs (Dockerfile, Compose, Env, Commands)
-- Copy to clipboard & download
-- Quick start guide
 
-**Configuration Options**:
-```typescript
-interface DockerExportOptions {
-  baseImage: string;
-  port: number;
-  exposePorts: number[];
-  envVars: Record<string, string>;
-  volumes: string[];
-  healthCheck: boolean;
-  multiStage: boolean;
-  runAsNonRoot: boolean;
-  labels: boolean;
-}
-```
-
-**Generated Files**:
-- `Dockerfile` - Multi-stage optimized Dockerfile
-- `docker-compose.yml` - Complete compose configuration
-- `.env.example` - Environment variables template
-- Build/run commands
+- Steps (fetch, classify, OpenAPI, README, code, GraphQL, generate) move only when the generator reports them over `/api/convert/stream`. Nothing is timed.
+- The percent bar appears only once the generator reports one. Until then the state is indeterminate.
+- A live count of tools found so far, and the failing step when the generator errors.
 
 #### OneClickInstall Component
 
@@ -598,6 +533,7 @@ interface DockerExportOptions {
 **Purpose**: Platform-specific installation instructions
 
 **Features**:
+
 - Platform auto-detection (macOS, Windows, Linux, Docker)
 - Step-by-step guided installation
 - Prerequisites checklist
@@ -608,6 +544,7 @@ interface DockerExportOptions {
 - Integration guides (Claude Desktop, Cursor, systemd)
 
 **Supported Platforms**:
+
 - macOS (Homebrew, npm)
 - Windows (npm, chocolatey)
 - Linux (npm, source build, systemd)
@@ -620,6 +557,7 @@ interface DockerExportOptions {
 **Purpose**: Convert multiple repositories in parallel
 
 **Features**:
+
 - Multi-URL input (paste, file import, CSV)
 - Drag-to-reorder repos
 - Configurable concurrency (1-10 parallel)
@@ -636,43 +574,42 @@ interface DockerExportOptions {
 - Pause/resume functionality
 
 **Props**:
+
 ```typescript
 interface BatchConvertProps {
-  onBatchComplete?: (results: Array<{
-    url: string;
-    result?: ConversionResult;
-    error?: string;
-  }>) => void;
-  maxConcurrent?: number;  // Default: 3
+  onBatchComplete?: (
+    results: Array<{
+      url: string;
+      result?: ConversionResult;
+      error?: string;
+    }>
+  ) => void;
+  maxConcurrent?: number; // Default: 3
 }
 ```
 
 ### Custom Hooks
 
-#### useStreaming
+#### useStreamingConversion
 
-**File**: `hooks/useStreaming.ts`
+**File**: `hooks/use-streaming-conversion.ts`
 
-**Purpose**: Manage SSE streaming connections
+**Purpose**: Convert a repository over `/api/convert/stream` and fold the events into UI state
 
 ```typescript
 const {
-  status,        // 'idle' | 'connecting' | 'streaming' | 'complete' | 'error'
-  progress,      // 0-100
-  currentStep,   // Current progress data
-  discoveredTools,
+  status, // 'idle' | 'loading' | 'success' | 'error'
+  steps, // StreamingStep[] driven by the generator's events
+  currentStep,
+  progress, // percent the generator reported, or null
+  toolsFound,
+  result,
   error,
-  elapsedTime,
-  start,
-  stop,
-  reset
-} = useStreaming(url, {
-  autoStart: true,
-  onProgress: (data) => {},
-  onTool: (tool, index, total) => {},
-  onComplete: (result) => {},
-  onError: (error) => {}
-});
+  convert,
+  cancel,
+  reset,
+  history,
+} = useStreamingConversion();
 ```
 
 #### useBatchConversion
@@ -683,9 +620,9 @@ const {
 
 ```typescript
 const {
-  items,         // Array of BatchConversionItem
-  state,         // 'idle' | 'running' | 'paused' | 'complete'
-  stats,         // { total, pending, converting, success, error, progress }
+  items, // Array of BatchConversionItem
+  state, // 'idle' | 'running' | 'paused' | 'complete'
+  stats, // { total, pending, converting, success, error, progress }
   addUrl,
   addUrls,
   removeItem,
@@ -694,12 +631,12 @@ const {
   retryFailed,
   start,
   pause,
-  resume
+  resume,
 } = useBatchConversion({
   maxConcurrent: 3,
   onItemComplete: (item) => {},
   onItemError: (item, error) => {},
-  onBatchComplete: (items) => {}
+  onBatchComplete: (items) => {},
 });
 ```
 
@@ -711,114 +648,48 @@ const {
 
 ```typescript
 const {
-  detection,     // { os, arch, nodeVersion, npmVersion, hasDocker, hasPython }
-  isDetecting,   // boolean
-  platform,      // 'macos' | 'windows' | 'linux' | 'docker'
-  refresh
+  detection, // { os, arch, nodeVersion, npmVersion, hasDocker, hasPython }
+  isDetecting, // boolean
+  platform, // 'macos' | 'windows' | 'linux' | 'docker'
+  refresh,
 } = usePlatformDetection();
-```
-
-#### useDockerConfig
-
-**File**: `hooks/useDockerConfig.ts`
-
-**Purpose**: Generate Docker configuration
-
-```typescript
-const {
-  options,       // DockerExportOptions
-  config,        // { dockerfile, dockerCompose, envExample, buildCommand, runCommand }
-  setOptions,
-  resetOptions,
-  downloadAll
-} = useDockerConfig(result, serverName);
 ```
 
 ### API Routes
 
 #### POST /api/convert
 
-**Purpose**: Convert GitHub repository
+**Purpose**: Convert a GitHub repository and return the whole result as JSON
 
-**Request**:
-```typescript
-{
-  url: string;
-  options?: {
-    outputLanguage?: 'typescript' | 'python';
-    sources?: string[];
-    githubToken?: string;
-  }
-}
-```
+**Request**: `{ "url": "https://github.com/owner/repo" }`
 
-**Response**:
-```typescript
-{
-  name: string;
-  tools: Tool[];
-  code: string;
-  pythonCode?: string;
-  claudeConfig: string;
-  cursorConfig: string;
-  // ... full ConversionResult
-}
-```
+**Response**: a `ConversionResult`: `name`, `tools`, `code` (TypeScript server), `pythonCode`, `claudeConfig`, `cursorConfig`, `files` (the files `result.save()` writes, plus a Dockerfile, `.dockerignore` and `docker-compose.yml`; the Python server is under `python/`), `metadata`, `skippedTools`. A missing or malformed URL returns 400.
 
-#### GET /api/stream
+#### GET /api/convert/stream?url=...
 
-**Purpose**: Server-Sent Events streaming conversion
+**Purpose**: The same conversion as Server-Sent Events, so the page shows the generator's real progress
 
-**Query Params**:
-- `url`: GitHub repository URL
+**Events** (`event:` name, then JSON `data:`):
 
-**Events**:
-```typescript
-// progress event
-{
-  type: 'progress',
-  data: {
-    step: string,
-    description: string,
-    progress: number,
-    details?: string
-  }
-}
+- `step`: `{ step, label, description, status: 'in-progress' | 'complete', detail? }`
+- `progress`: `{ progress, message }` (percent as reported by the generator)
+- `found`: `{ total }` (tools found so far)
+- `result`: the `ConversionResult`
+- `error`: `{ error, code }`
+- `done`: `{ success }`
 
-// tool event
-{
-  type: 'tool',
-  data: {
-    tool: Tool,
-    index: number,
-    total: number
-  }
-}
+The protocol is defined in `apps/web/lib/convert-stream.ts` and covered by `tests/web-convert-stream.test.ts`.
 
-// complete event
-{
-  type: 'complete',
-  data: {
-    result: ConversionResult,
-    totalTime: number
-  }
-}
+#### /api/playground/*
 
-// error event
-{
-  type: 'error',
-  data: {
-    error: string,
-    code: string
-  }
-}
-```
+`capabilities`, `connect`, `disconnect`, `tools`, `execute`, `sessions` and `v2/*`. The Playground connects to a real MCP server (HTTP, SSE or stdio) with the MCP SDK. Starting a process (stdio) is allowed only in development or when the host sets `PLAYGROUND_ALLOW_LOCAL_EXECUTION=true`; otherwise `connect` answers 403 and the UI says to run the server locally. Policy: `apps/web/lib/playground-policy.ts`.
 
 #### POST /api/generate-openapi
 
 **Purpose**: Generate OpenAPI from code repository
 
 **Request**:
+
 ```typescript
 {
   githubUrl: string;
@@ -829,6 +700,7 @@ const {
 ```
 
 **Response**:
+
 ```typescript
 {
   openapi: string;        // "3.1.0"
@@ -866,30 +738,30 @@ const {
 font-family: Inter, system-ui, sans-serif;
 
 /* Scale */
-text-xs: 0.75rem;    /* 12px */
-text-sm: 0.875rem;   /* 14px */
-text-base: 1rem;     /* 16px */
-text-lg: 1.125rem;   /* 18px */
-text-xl: 1.25rem;    /* 20px */
-text-2xl: 1.5rem;    /* 24px */
-text-3xl: 1.875rem;  /* 30px */
-text-4xl: 2.25rem;   /* 36px */
-text-5xl: 3rem;      /* 48px */
+text-xs: 0.75rem; /* 12px */
+text-sm: 0.875rem; /* 14px */
+text-base: 1rem; /* 16px */
+text-lg: 1.125rem; /* 18px */
+text-xl: 1.25rem; /* 20px */
+text-2xl: 1.5rem; /* 24px */
+text-3xl: 1.875rem; /* 30px */
+text-4xl: 2.25rem; /* 36px */
+text-5xl: 3rem; /* 48px */
 ```
 
 #### Spacing
 
 ```css
 /* Scale */
-0.5: 0.125rem;   /* 2px */
-1: 0.25rem;      /* 4px */
-2: 0.5rem;       /* 8px */
-3: 0.75rem;      /* 12px */
-4: 1rem;         /* 16px */
-6: 1.5rem;       /* 24px */
-8: 2rem;         /* 32px */
-12: 3rem;        /* 48px */
-16: 4rem;        /* 64px */
+0.5: 0.125rem; /* 2px */
+1: 0.25rem; /* 4px */
+2: 0.5rem; /* 8px */
+3: 0.75rem; /* 12px */
+4: 1rem; /* 16px */
+6: 1.5rem; /* 24px */
+8: 2rem; /* 32px */
+12: 3rem; /* 48px */
+16: 4rem; /* 64px */
 ```
 
 #### Components
@@ -974,46 +846,24 @@ GithubToMcpGenerator.generate()
     ↓
 ConversionResult
     ↓
-Output (Code, Configs, Docker)
+Output (files, configs, Docker files)
 ```
 
 ### Streaming Flow
 
 ```
-Client Request (GET /api/stream?url=...)
+Browser: GET /api/convert/stream?url=...
     ↓
-Server (Next.js API Route)
+Route handler runs the core StreamingGenerator
     ↓
-Create EventSource Stream
+Each core event (metadata, classifying, extracting, tool-found, generating, complete)
+is translated to a wire event: step, progress, found, result, error, done
     ↓
-GithubToMcpGenerator with Progress Callbacks
+Browser: use-streaming-conversion folds the events into steps (applyStepEvent)
     ↓
-┌────────────────────────────┐
-│ Progress Event             │
-│ { type: 'progress', ... }  │
-└────────────────────────────┘
-    ↓ (sent to client)
-Client: StreamingProgress Component
-    ↓ (update UI)
-Progress Bar, Step Indicator
+LoadingSteps renders them. A step moves only when the generator reports it.
     ↓
-┌────────────────────────────┐
-│ Tool Event                 │
-│ { type: 'tool', ... }      │
-└────────────────────────────┘
-    ↓ (sent to client)
-Client: Add to discoveredTools[]
-    ↓ (animate)
-Tool Card Appears
-    ↓
-┌────────────────────────────┐
-│ Complete Event             │
-│ { type: 'complete', ... }  │
-└────────────────────────────┘
-    ↓ (sent to client)
-Client: Display ConversionResult
-    ↓
-Show Tools, Download Options
+result event: the page shows the tools, configs and downloads
 ```
 
 ---
@@ -1030,16 +880,17 @@ import { GithubToMcpGenerator } from '@nirholas/github-to-mcp';
 const generator = new GithubToMcpGenerator({
   githubToken: process.env.GITHUB_TOKEN,
   outputLanguage: 'typescript',
-  cache: true
+  cache: true,
 });
 
 const result = await generator.generate('https://github.com/owner/repo');
 
 console.log(`Generated ${result.tools.length} tools`);
-console.log(result.generate());  // TypeScript code
-console.log(result.generatePython());  // Python code
+console.log(result.generate()); // TypeScript code
+console.log(result.generatePython()); // Python code
+console.log(result.files('go')); // { 'main.go': ..., 'go.mod': ..., 'README.md': ... }
 
-await result.save('./output');  // Save to directory
+await result.save('./output'); // Save to directory
 ```
 
 #### `convertOpenApiToMcp`
@@ -1050,7 +901,7 @@ import { convertOpenApiToMcp } from '@github-to-mcp/openapi-parser';
 const converter = new convertOpenApiToMcp({
   spec: './openapi.json',
   outputDir: './mcp-server',
-  baseUrl: 'https://api.example.com'
+  baseUrl: 'https://api.example.com',
 });
 
 const stats = await converter.convert();
@@ -1067,7 +918,7 @@ const spec = await generateOpenApiFromCode('./src', {
   framework: 'express',
   title: 'My API',
   version: '1.0.0',
-  includeExamples: true
+  includeExamples: true,
 });
 
 console.log(JSON.stringify(spec, null, 2));
@@ -1109,7 +960,7 @@ import { Button } from '@/components/ui/button';
 
 <Button variant="default" size="lg">
   Click Me
-</Button>
+</Button>;
 
 // Variants: default, secondary, outline, ghost
 // Sizes: sm, default, lg
@@ -1126,7 +977,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
     <CardDescription>Description</CardDescription>
   </CardHeader>
   <CardContent>Content</CardContent>
-</Card>
+</Card>;
 ```
 
 #### Badge
@@ -1134,7 +985,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 ```tsx
 import { Badge } from '@/components/ui/badge';
 
-<Badge variant="default">New</Badge>
+<Badge variant="default">New</Badge>;
 
 // Variants: default, secondary, success, warning, error
 ```
@@ -1151,7 +1002,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
   </TabsList>
   <TabsContent value="typescript">TS Code</TabsContent>
   <TabsContent value="python">Python Code</TabsContent>
-</Tabs>
+</Tabs>;
 ```
 
 ---
@@ -1218,16 +1069,16 @@ Example:
 export class MyExtractor {
   async extract(files: FileContent[]): Promise<ExtractedTool[]> {
     const tools: ExtractedTool[] = [];
-    
+
     for (const file of files) {
       // Parse file and extract tools
       const extracted = this.parseFile(file);
       tools.push(...extracted);
     }
-    
+
     return tools;
   }
-  
+
   private parseFile(file: FileContent): ExtractedTool[] {
     // Implementation
   }
@@ -1258,7 +1109,7 @@ interface MyComponentProps {
 
 export default function MyComponent({ title, onAction }: MyComponentProps) {
   const [state, setState] = useState(false);
-  
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -1290,6 +1141,7 @@ vercel --prod
 ```
 
 Environment Variables:
+
 ```
 GITHUB_TOKEN=ghp_xxxxxxxxxxxxx
 NEXT_PUBLIC_API_URL=https://your-domain.com
@@ -1311,15 +1163,11 @@ npm publish --access public
 
 ### Docker
 
+The root `Dockerfile` builds the web app (the Cloud Run image). It builds from the repository root so the workspace packages resolve:
+
 ```bash
-# Build image
 docker build -t github-to-mcp-web .
-
-# Run container
-docker run -p 3000:3000 github-to-mcp-web
-
-# Docker Compose
-docker-compose up
+docker run -p 8080:8080 github-to-mcp-web
 ```
 
 ---
@@ -1403,6 +1251,7 @@ vercel env add UPSTASH_REDIS_URL
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for detailed guidelines.
 
 Quick start:
+
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes

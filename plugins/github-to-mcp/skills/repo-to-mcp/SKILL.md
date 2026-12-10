@@ -38,7 +38,7 @@ Prefer passing the token through `--token` from an environment variable the user
 claude mcp add github-to-mcp -- node /path/to/github-to-mcp/packages/mcp-server/dist/index.mjs
 ```
 
-Tools: `convert_repo` (`github_url` required, `output_language` typescript or python, `sources` from `readme`, `openapi`, `code`, `graphql`, `github_token`), `list_extracted_tools` (preview what would be extracted), `validate_mcp_server`, `generate_claude_config`, `generate_cursor_config`, `analyze_repo_structure`, `convert_openapi_to_mcp`, `get_tool_template`, plus `export_docker`, `generate_openapi_spec`, `stream_convert`, `monitor_mcp_server` and `list_providers`. Read each tool's input schema from `tools/list` before calling it.
+Tools: `convert_repo` (`github_url` required, `output_language` typescript, python or go, `sources` from `readme`, `openapi`, `code`, `graphql`, `github_token`), `list_extracted_tools` (preview what would be extracted), `validate_mcp_server`, `generate_claude_config`, `generate_cursor_config`, `analyze_repo_structure`, `convert_openapi_to_mcp`, `get_tool_template`, plus `export_docker`, `generate_openapi_spec`, `stream_convert`, `monitor_mcp_server` and `list_providers`. Read each tool's input schema from `tools/list` before calling it.
 
 ## Worked example
 

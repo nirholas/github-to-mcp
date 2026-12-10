@@ -35,22 +35,22 @@ Requires Node.js 22.20+ or 24.5+.
 
 ## Tools
 
-| Tool | What it does |
-|------|--------------|
-| `convert_repo` | Convert a GitHub repository into a complete MCP server (TypeScript or Python) |
-| `list_extracted_tools` | Preview the tools a repository would yield without generating code |
-| `analyze_repo_structure` | Classify a repository and list its extraction sources |
+| Tool                     | What it does                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------- |
+| `convert_repo`           | Convert a GitHub repository into a complete MCP server (TypeScript, Python or Go)            |
+| `list_extracted_tools`   | Preview the tools a repository would yield without generating code                           |
+| `analyze_repo_structure` | Classify a repository and list its extraction sources                                        |
 | `convert_openapi_to_mcp` | Convert an OpenAPI, Swagger, Postman, Insomnia, HAR, AsyncAPI or GraphQL spec into MCP tools |
-| `generate_openapi_spec` | Reverse-engineer an OpenAPI 3.1 spec from source files |
-| `validate_mcp_server` | Check MCP server code for correctness and best practices |
-| `get_tool_template` | Starter template for a new MCP tool |
-| `generate_claude_config` | Claude Desktop config for a server |
-| `generate_cursor_config` | Cursor config for a server |
-| `export_docker` | Dockerfile, docker-compose.yml and .dockerignore for a server |
-| `stream_convert` | Convert a repository with progress events |
-| `list_providers` | Supported AI clients and their MCP config formats |
-| `test_mcp_tool` | Validate a tool definition and generate mock and edge-case inputs |
-| `monitor_mcp_server` | Start an MCP server and report connection, tool and latency health |
+| `generate_openapi_spec`  | Reverse-engineer an OpenAPI 3.1 spec from source files                                       |
+| `validate_mcp_server`    | Check MCP server code for correctness and best practices                                     |
+| `get_tool_template`      | Starter template for a new MCP tool                                                          |
+| `generate_claude_config` | Claude Desktop config for a server                                                           |
+| `generate_cursor_config` | Cursor config for a server                                                                   |
+| `export_docker`          | Dockerfile, docker-compose.yml and .dockerignore for a server                                |
+| `stream_convert`         | Convert a repository with progress events                                                    |
+| `list_providers`         | Supported AI clients and their MCP config formats                                            |
+| `test_mcp_tool`          | Validate a tool definition and generate mock and edge-case inputs                            |
+| `monitor_mcp_server`     | Start an MCP server and report connection, tool and latency health                           |
 
 Argument details for each tool are in the [package README](https://github.com/nirholas/github-to-mcp/tree/main/packages/mcp-server#readme).
 

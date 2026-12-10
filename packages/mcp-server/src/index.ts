@@ -83,7 +83,7 @@ Returns the generated MCP server code with full type annotations and documentati
         },
         output_language: {
           type: 'string',
-          enum: ['typescript', 'python'],
+          enum: ['typescript', 'python', 'go'],
           default: 'typescript',
           description: 'The output language for the generated MCP server',
         },
@@ -326,7 +326,7 @@ Returns a starter template in the requested language with best practices and doc
 
 async function convertRepo(args: {
   github_url: string;
-  output_language?: 'typescript' | 'python';
+  output_language?: 'typescript' | 'python' | 'go';
   sources?: string[];
   github_token?: string;
 }): Promise<TextContent> {

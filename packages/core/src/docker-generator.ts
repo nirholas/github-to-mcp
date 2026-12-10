@@ -1,470 +1,272 @@
 /**
- * @fileoverview Docker and Docker Compose file generator for MCP servers
+ * @fileoverview Dockerfile, Docker Compose and .dockerignore generator for the servers
+ * that `result.save(dir)` writes.
+ *
+ * Every generated server speaks MCP over stdio and listens on no port, so the files here
+ * expose no port, add no health check (there is nothing to probe) and expect the container
+ * to be started with an open stdin (`docker run -i`). The COPY lines name the files the
+ * saved server really has:
+ *
+ *   typescript  index.ts + package.json   run with `node index.ts` (Node 22.18 or newer)
+ *   python      server.py + requirements.txt
+ *   go          main.go + go.mod          built with `go mod tidy && go build`
+ *
  * @copyright Copyright (c) 2024-2026 nirholas
  * @license MIT
  */
 
-import type { GenerationResult, ExtractedTool, OutputLanguage } from './types';
+import type { GenerationResult, OutputLanguage } from './types';
+import { GO_VERSION } from './go-generator';
 
 export interface DockerOptions {
-  /** Base image for the Docker container */
+  /** Base image of the run stage (Go: the builder image). Defaults depend on the language. */
   baseImage?: string;
-  /** Port to expose */
-  port?: number;
-  /** Environment variables */
+  /** Environment variables baked into the image, for example API_BASE_URL. */
   env?: Record<string, string>;
-  /** Additional labels */
+  /** Extra image labels. */
   labels?: Record<string, string>;
-  /** Health check configuration */
-  healthCheck?: {
-    interval?: string;
-    timeout?: string;
-    retries?: number;
-    startPeriod?: string;
-  };
 }
 
-export interface DockerComposeOptions extends DockerOptions {
-  /** Service name */
+export interface DockerComposeOptions {
+  /** Compose service name. Defaults to the repository name. */
   serviceName?: string;
-  /** Networks to connect to */
-  networks?: string[];
-  /** Volumes to mount */
-  volumes?: string[];
-  /** Depends on other services */
-  dependsOn?: string[];
-  /** Enable Redis cache service */
-  includeRedis?: boolean;
+  /** Environment variables set on the service. */
+  env?: Record<string, string>;
 }
 
 /**
- * Docker file generator for MCP servers
+ * What the Docker files need to know: the part of a generation result that names the server.
+ * `repo` ("owner/name") and the description are optional so the files can also be written
+ * for a server whose source repository is not known.
+ */
+export type DockerSubject = Pick<GenerationResult, 'name'> & {
+  repo?: string;
+  metadata?: { description?: string | null };
+};
+
+const DEFAULT_IMAGES: Record<OutputLanguage, string> = {
+  typescript: 'node:22-alpine',
+  python: 'python:3.12-slim',
+  // The builder image follows the `go` line of the go.mod the generator writes.
+  go: `golang:${GO_VERSION.split('.').slice(0, 2).join('.')}-alpine`,
+};
+
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function oneLine(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+function dockerEnvLines(env: Record<string, string> = {}): string {
+  return Object.entries(env)
+    .map(([key, value]) => {
+      if (!ENV_NAME.test(key)) {
+        throw new Error(`Invalid environment variable name for Docker: ${JSON.stringify(key)}`);
+      }
+      return `ENV ${key}=${JSON.stringify(oneLine(String(value)))}`;
+    })
+    .join('\n');
+}
+
+function dockerLabelLines(subject: DockerSubject, labels: Record<string, string> = {}): string {
+  const description = subject.metadata?.description || (subject.repo ? `MCP server for ${subject.repo}` : '');
+  return Object.entries({
+    'org.opencontainers.image.title': `${subject.name}-mcp-server`,
+    ...(description ? { 'org.opencontainers.image.description': description } : {}),
+    ...(subject.repo ? { 'org.opencontainers.image.source': `https://github.com/${subject.repo}` } : {}),
+    ...labels,
+  })
+    .map(([key, value]) => {
+      if (!/^[A-Za-z0-9._-]+$/.test(key)) {
+        throw new Error(`Invalid image label name for Docker: ${JSON.stringify(key)}`);
+      }
+      return `LABEL ${key}=${JSON.stringify(oneLine(String(value)))}`;
+    })
+    .join('\n');
+}
+
+/** The image tag the generated header, Compose file and docs use for a server name. */
+export function dockerImageName(name: string): string {
+  return `${sanitizeName(name)}-mcp`;
+}
+
+function header(subject: DockerSubject, language: OutputLanguage): string {
+  const image = dockerImageName(subject.name);
+  return `# Dockerfile for the ${language} MCP server${subject.repo ? ` generated from ${subject.repo}` : ''}
+# The server speaks MCP over stdio and listens on no port.
+#   docker build -t ${image} .
+#   docker run -i --rm ${image}
+`;
+}
+
+function sanitizeName(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '-')
+      .replace(/--+/g, '-')
+      .replace(/^-|-$/g, '') || 'server'
+  );
+}
+
+/**
+ * Docker file generator for the servers written by `result.save(dir)`.
  */
 export class DockerGenerator {
   /**
-   * Generate a Dockerfile for the MCP server
+   * Generate the Dockerfile that builds and runs the saved server of the given language.
    */
-  generateDockerfile(result: GenerationResult, language?: OutputLanguage, options: DockerOptions = {}): string {
-    const outputLanguage = language || 'typescript';
-    
-    if (outputLanguage === 'python') {
-      return this.generatePythonDockerfile(result, options);
+  generateDockerfile(
+    subject: DockerSubject,
+    language: OutputLanguage = 'typescript',
+    options: DockerOptions = {}
+  ): string {
+    switch (language) {
+      case 'python':
+        return this.pythonDockerfile(subject, options);
+      case 'go':
+        return this.goDockerfile(subject, options);
+      case 'typescript':
+        return this.typescriptDockerfile(subject, options);
+      default:
+        throw new Error(`No Dockerfile template for output language: ${String(language)}`);
     }
-    
-    return this.generateTypescriptDockerfile(result, options);
   }
 
-  /**
-   * Generate TypeScript/Node.js Dockerfile
-   */
-  private generateTypescriptDockerfile(result: GenerationResult, options: DockerOptions): string {
-    const port = options.port || 3000;
-    const baseImage = options.baseImage || 'node:20-alpine';
-    const envVars = options.env || {};
-    const labels = options.labels || {};
-    const healthCheck = options.healthCheck || {};
-
-    const envLines = Object.entries(envVars)
-      .map(([key, value]) => `ENV ${key}="${value}"`)
-      .join('\n');
-
-    const labelLines = Object.entries({
-      'org.opencontainers.image.title': `${result.name}-mcp-server`,
-      'org.opencontainers.image.description': result.metadata.description || `MCP server for ${result.repo}`,
-      'org.opencontainers.image.source': `https://github.com/${result.repo}`,
-      'maintainer': 'Generated by @nirholas/github-to-mcp',
-      ...labels
-    }).map(([key, value]) => `LABEL ${key}="${value}"`).join('\n');
-
-    const healthCheckCmd = healthCheck.interval ? `
-# Health check
-HEALTHCHECK --interval=${healthCheck.interval || '30s'} \\
-  --timeout=${healthCheck.timeout || '10s'} \\
-  --start-period=${healthCheck.startPeriod || '5s'} \\
-  --retries=${healthCheck.retries || 3} \\
-  CMD node -e "process.exit(0)"
-` : '';
-
-    return `# Auto-generated Dockerfile for ${result.name} MCP Server
-# Generated by @nirholas/github-to-mcp
-
-# Build stage
-FROM ${baseImage} AS builder
+  private typescriptDockerfile(subject: DockerSubject, options: DockerOptions): string {
+    const env = dockerEnvLines(options.env);
+    return `${header(subject, 'typescript')}
+FROM ${options.baseImage || DEFAULT_IMAGES.typescript}
 
 WORKDIR /app
 
-# Install dependencies
-COPY package*.json ./
-COPY pnpm-lock.yaml* ./
+# The server's only dependency is the MCP SDK. Node 22.18 or newer runs index.ts directly.
+COPY package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
 
-# Use pnpm if available, fallback to npm
-RUN corepack enable pnpm 2>/dev/null || npm install -g pnpm
-RUN pnpm install --frozen-lockfile || npm ci
+COPY index.ts ./
 
-# Copy source code
-COPY . .
-
-# Build TypeScript
-RUN pnpm build || npm run build
-
-# Production stage
-FROM ${baseImage} AS production
-
-WORKDIR /app
-
-# Create non-root user
-RUN addgroup -g 1001 -S nodejs && \\
-    adduser -S mcpserver -u 1001
-
-# Copy built files and dependencies
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./
-
-${labelLines}
-
-${envLines ? envLines + '\n' : ''}
-# Set production environment
+${dockerLabelLines(subject, options.labels)}
 ENV NODE_ENV=production
-ENV PORT=${port}
+${env ? env + '\n' : ''}
+USER node
 
-# Expose port
-EXPOSE ${port}
-${healthCheckCmd}
-# Switch to non-root user
-USER mcpserver
-
-# Start the MCP server
-CMD ["node", "dist/index.js"]
+CMD ["node", "index.ts"]
 `;
   }
 
-  /**
-   * Generate Python Dockerfile
-   */
-  private generatePythonDockerfile(result: GenerationResult, options: DockerOptions): string {
-    const port = options.port || 8000;
-    const baseImage = options.baseImage || 'python:3.11-slim';
-    const envVars = options.env || {};
-    const labels = options.labels || {};
-    const healthCheck = options.healthCheck || {};
-
-    const envLines = Object.entries(envVars)
-      .map(([key, value]) => `ENV ${key}="${value}"`)
-      .join('\n');
-
-    const labelLines = Object.entries({
-      'org.opencontainers.image.title': `${result.name}-mcp-server`,
-      'org.opencontainers.image.description': result.metadata.description || `MCP server for ${result.repo}`,
-      'org.opencontainers.image.source': `https://github.com/${result.repo}`,
-      'maintainer': 'Generated by @nirholas/github-to-mcp',
-      ...labels
-    }).map(([key, value]) => `LABEL ${key}="${value}"`).join('\n');
-
-    const healthCheckCmd = healthCheck.interval ? `
-# Health check
-HEALTHCHECK --interval=${healthCheck.interval || '30s'} \\
-  --timeout=${healthCheck.timeout || '10s'} \\
-  --start-period=${healthCheck.startPeriod || '5s'} \\
-  --retries=${healthCheck.retries || 3} \\
-  CMD python -c "import sys; sys.exit(0)"
-` : '';
-
-    return `# Auto-generated Dockerfile for ${result.name} MCP Server (Python)
-# Generated by @nirholas/github-to-mcp
-
-# Build stage
-FROM ${baseImage} AS builder
+  private pythonDockerfile(subject: DockerSubject, options: DockerOptions): string {
+    const env = dockerEnvLines(options.env);
+    return `${header(subject, 'python')}
+FROM ${options.baseImage || DEFAULT_IMAGES.python}
 
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \\
-    build-essential \\
-    && rm -rf /var/lib/apt/lists/*
-
-# Install Python dependencies
 COPY requirements.txt ./
-RUN pip install --no-cache-dir --user -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Production stage
-FROM ${baseImage} AS production
+COPY server.py ./
 
-WORKDIR /app
+RUN useradd --create-home --uid 1001 mcpserver
 
-# Create non-root user
-RUN useradd -m -u 1001 mcpserver
-
-# Copy Python packages from builder
-COPY --from=builder /root/.local /home/mcpserver/.local
-
-# Copy source code
-COPY . .
-
-# Change ownership
-RUN chown -R mcpserver:mcpserver /app
-
-${labelLines}
-
-${envLines ? envLines + '\n' : ''}
-# Set production environment
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PATH=/home/mcpserver/.local/bin:$PATH
-ENV PORT=${port}
-
-# Expose port
-EXPOSE ${port}
-${healthCheckCmd}
-# Switch to non-root user
+${dockerLabelLines(subject, options.labels)}
+ENV PYTHONUNBUFFERED=1 \\
+    PYTHONDONTWRITEBYTECODE=1
+${env ? env + '\n' : ''}
 USER mcpserver
 
-# Start the MCP server
-CMD ["python", "-m", "mcp_server"]
+CMD ["python", "server.py"]
+`;
+  }
+
+  private goDockerfile(subject: DockerSubject, options: DockerOptions): string {
+    const env = dockerEnvLines(options.env);
+    const binary = `${sanitizeName(subject.name)}-mcp`;
+    return `${header(subject, 'go')}
+FROM ${options.baseImage || DEFAULT_IMAGES.go} AS build
+
+WORKDIR /src
+
+# go.mod has no go.sum yet: go mod tidy resolves and records the dependencies.
+COPY go.mod main.go ./
+RUN go mod tidy \\
+    && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/${binary} .
+
+FROM alpine:3.20
+
+# HTTPS calls to the target API need the CA bundle.
+RUN apk add --no-cache ca-certificates \\
+    && adduser -D -u 1001 mcpserver
+
+COPY --from=build /out/${binary} /usr/local/bin/${binary}
+
+${dockerLabelLines(subject, options.labels)}
+${env ? env + '\n' : ''}
+USER mcpserver
+
+ENTRYPOINT ["/usr/local/bin/${binary}"]
 `;
   }
 
   /**
-   * Generate Docker Compose configuration
+   * Generate a Docker Compose file with one service. Stdio servers need an open stdin
+   * (`stdin_open`), so the usual way to talk to it is `docker compose run --rm -i <service>`.
    */
-  generateDockerCompose(result: GenerationResult, language?: OutputLanguage, options: DockerComposeOptions = {}): string {
-    const outputLanguage = language || 'typescript';
-    const serviceName = options.serviceName || this.sanitizeServiceName(result.name);
-    const port = options.port || (outputLanguage === 'python' ? 8000 : 3000);
-    const networks = options.networks || ['mcp-network'];
-    const volumes = options.volumes || [];
-    const dependsOn = options.dependsOn || [];
-    const envVars = options.env || {};
-    const includeRedis = options.includeRedis || false;
-
-    const envLines = Object.entries({
-      NODE_ENV: 'production',
-      ...envVars
-    }).map(([key, value]) => `      ${key}: "${value}"`).join('\n');
-
-    const volumeLines = volumes.length > 0
-      ? `    volumes:\n${volumes.map(v => `      - ${v}`).join('\n')}`
-      : '';
-
-    const dependsOnLines = dependsOn.length > 0 || includeRedis
-      ? `    depends_on:\n${[...dependsOn, ...(includeRedis ? ['redis'] : [])].map(d => `      - ${d}`).join('\n')}`
-      : '';
-
-    const networkLines = networks.length > 0
-      ? `    networks:\n${networks.map(n => `      - ${n}`).join('\n')}`
-      : '';
-
-    const redisService = includeRedis ? `
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis-data:/data
-    networks:
-      - ${networks[0] || 'mcp-network'}
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-` : '';
-
-    const redisVolume = includeRedis ? '\n  redis-data:' : '';
-
-    return `# Auto-generated Docker Compose for ${result.name} MCP Server
-# Generated by @nirholas/github-to-mcp
-
-version: '3.8'
+  generateDockerCompose(subject: DockerSubject, options: DockerComposeOptions = {}): string {
+    const serviceName = sanitizeName(options.serviceName || subject.name);
+    const env = Object.entries(options.env || {}).map(([key, value]) => {
+      if (!ENV_NAME.test(key)) {
+        throw new Error(`Invalid environment variable name for Docker: ${JSON.stringify(key)}`);
+      }
+      return `      ${key}: ${JSON.stringify(oneLine(String(value)))}`;
+    });
+    return `# Docker Compose for the MCP server${subject.repo ? ` generated from ${subject.repo}` : ''}
+# The server speaks MCP over stdio and listens on no port:
+#   docker compose run --rm -i ${serviceName}
 
 services:
   ${serviceName}:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: ${serviceName}-mcp
-    restart: unless-stopped
-    ports:
-      - "${port}:${port}"
-    environment:
-${envLines}${includeRedis ? '\n      REDIS_URL: "redis://redis:6379"' : ''}
-${volumeLines}
-${dependsOnLines}
-${networkLines}
-    healthcheck:
-      test: ["CMD", "${outputLanguage === 'python' ? 'python' : 'node'}", "-e", "${outputLanguage === 'python' ? 'import sys; sys.exit(0)' : 'process.exit(0)'}"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
-${redisService}
-networks:
-  ${networks[0] || 'mcp-network'}:
-    driver: bridge
-
-volumes:
-  ${serviceName}-data:${redisVolume}
-`;
+    image: ${dockerImageName(subject.name)}
+    stdin_open: true
+${env.length ? `    environment:\n${env.join('\n')}\n` : ''}`;
   }
 
   /**
-   * Generate a multi-service Docker Compose with additional infrastructure
-   */
-  generateDockerComposeWithInfra(
-    result: GenerationResult,
-    language?: OutputLanguage,
-    options: DockerComposeOptions & { includeTraefik?: boolean; includePrometheus?: boolean } = {}
-  ): string {
-    const baseCompose = this.generateDockerCompose(result, language, { ...options, includeRedis: true });
-    
-    const serviceName = options.serviceName || this.sanitizeServiceName(result.name);
-    const networks = options.networks || ['mcp-network'];
-
-    let additionalServices = '';
-
-    if (options.includeTraefik) {
-      additionalServices += `
-  traefik:
-    image: traefik:v2.10
-    container_name: traefik
-    restart: unless-stopped
-    command:
-      - "--api.insecure=true"
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
-      - "--entrypoints.web.address=:80"
-    ports:
-      - "80:80"
-      - "8080:8080"
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      - ${networks[0] || 'mcp-network'}
-`;
-    }
-
-    if (options.includePrometheus) {
-      additionalServices += `
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: prometheus
-    restart: unless-stopped
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus-data:/prometheus
-    networks:
-      - ${networks[0] || 'mcp-network'}
-`;
-    }
-
-    // Insert additional services before networks section
-    if (additionalServices) {
-      const networkIndex = baseCompose.indexOf('\nnetworks:');
-      const volumeSection = options.includePrometheus ? '\n  prometheus-data:' : '';
-      
-      return baseCompose.slice(0, networkIndex) + 
-             additionalServices + 
-             baseCompose.slice(networkIndex).replace(/^(volumes:[\s\S]*?)$/m, `$1${volumeSection}`);
-    }
-
-    return baseCompose;
-  }
-
-  /**
-   * Generate .dockerignore file
+   * Generate a .dockerignore that keeps local installs and secrets out of the build context.
    */
   generateDockerIgnore(): string {
-    return `# Auto-generated .dockerignore
-# Generated by @nirholas/github-to-mcp
-
-# Dependencies
-node_modules/
-.pnp
-.pnp.js
-
-# Testing
-coverage/
-.nyc_output/
-
-# Build outputs (except dist)
-*.tsbuildinfo
-
-# Environment files
-.env
-.env.local
-.env.*.local
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Git
+    return `node_modules/
+dist/
+vendor/
+__pycache__/
+*.pyc
+.venv/
 .git/
-.gitignore
-
-# Documentation
-docs/
-*.md
-!README.md
-
-# Tests
-**/*.test.ts
-**/*.spec.ts
-**/__tests__/
-
-# Misc
+.env
+.env.*
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.cache/
-tmp/
 `;
-  }
-
-  /**
-   * Generate requirements.txt for Python projects
-   */
-  generateRequirementsTxt(result: GenerationResult): string {
-    return `# Auto-generated requirements.txt for ${result.name} MCP Server
-# Generated by @nirholas/github-to-mcp
-
-mcp>=1.0.0
-httpx>=0.25.0
-pydantic>=2.0.0
-python-dotenv>=1.0.0
-`;
-  }
-
-  /**
-   * Sanitize service name for Docker Compose
-   */
-  private sanitizeServiceName(name: string): string {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9-]/g, '-')
-      .replace(/--+/g, '-')
-      .replace(/^-|-$/g, '');
   }
 }
 
-// Export singleton instance
+/** Shared instance. */
 export const dockerGenerator = new DockerGenerator();
 
-// Export function for convenience
-export function generateDockerfile(result: GenerationResult, language?: OutputLanguage, options?: DockerOptions): string {
-  return dockerGenerator.generateDockerfile(result, language, options);
+export function generateDockerfile(
+  subject: DockerSubject,
+  language?: OutputLanguage,
+  options?: DockerOptions
+): string {
+  return dockerGenerator.generateDockerfile(subject, language, options);
 }
 
-export function generateDockerCompose(result: GenerationResult, language?: OutputLanguage, options?: DockerComposeOptions): string {
-  return dockerGenerator.generateDockerCompose(result, language, options);
+export function generateDockerCompose(subject: DockerSubject, options?: DockerComposeOptions): string {
+  return dockerGenerator.generateDockerCompose(subject, options);
+}
+
+export function generateDockerIgnore(): string {
+  return dockerGenerator.generateDockerIgnore();
 }

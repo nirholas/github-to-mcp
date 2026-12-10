@@ -192,6 +192,11 @@ export interface GenerationResult {
   // Methods
   generate(): string;
   generatePython?(): string;
+  /**
+   * The server files `save` writes, by file name, for the given language (default: the
+   * language the generator was configured with). Nothing is written to disk.
+   */
+  files?(language?: OutputLanguage): Record<string, string>;
   save(outputDir: string): Promise<void>;
 }
 

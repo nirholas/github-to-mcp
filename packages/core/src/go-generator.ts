@@ -10,7 +10,7 @@ import { GO_GITHUB_RUNTIME, GO_GRAPHQL_RUNTIME, GO_HTTP_RUNTIME, GO_IMPORTS, goH
 
 /** The Go module the generated server needs, and the toolchain it was written against */
 const MCP_GO_VERSION = 'v0.45.0';
-const GO_VERSION = '1.23.0';
+export const GO_VERSION = '1.23.0';
 
 /** The MCP property constructor for a JSON Schema property */
 function propertyKind(spec: { type?: string | string[]; properties?: unknown; items?: unknown }): string {

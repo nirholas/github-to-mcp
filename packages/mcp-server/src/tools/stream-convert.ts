@@ -73,7 +73,7 @@ Note: In MCP context, progress is reported via tool output. For SSE streaming, u
       },
       output_language: {
         type: 'string',
-        enum: ['typescript', 'python'],
+        enum: ['typescript', 'python', 'go'],
         default: 'typescript',
         description: 'Target language for generated code',
       },
@@ -105,7 +105,7 @@ Note: In MCP context, progress is reported via tool output. For SSE streaming, u
 export async function convertWithProgress(
   args: {
     github_url: string;
-    output_language?: 'typescript' | 'python';
+    output_language?: 'typescript' | 'python' | 'go';
     sources?: string[];
     github_token?: string;
   },
@@ -171,7 +171,7 @@ export async function convertWithProgress(
  */
 export async function handleStreamConvert(args: {
   github_url: string;
-  output_language?: 'typescript' | 'python';
+  output_language?: 'typescript' | 'python' | 'go';
   sources?: string[];
   github_token?: string;
   include_progress?: boolean;

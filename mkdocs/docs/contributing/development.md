@@ -32,8 +32,7 @@ github-to-mcp/
 │   ├── openapi-parser/ # OpenAPI/GraphQL parser
 │   └── mcp-server/     # MCP server implementation
 ├── mkdocs/             # MkDocs documentation
-├── tests/              # Integration tests
-└── templates/          # Code generation templates
+└── tests/              # Integration tests
 ```
 
 ## Development Commands
@@ -97,6 +96,7 @@ pnpm test
 ```
 
 Key files:
+
 - `src/index.ts` - Public API
 - `src/generator.ts` - Main generator
 - `src/extractors/` - Tool extraction
@@ -113,6 +113,7 @@ pnpm test
 ```
 
 Key files:
+
 - `src/openapi.ts` - OpenAPI parser
 - `src/graphql.ts` - GraphQL parser
 - `src/utils.ts` - Shared utilities
@@ -128,6 +129,7 @@ pnpm test
 ```
 
 Key files:
+
 - `src/server.ts` - Server class
 - `src/transport/` - Transport implementations
 - `src/tools/` - Tool registration
@@ -141,6 +143,7 @@ pnpm dev
 ```
 
 Key directories:
+
 - `app/` - Next.js app router pages
 - `components/` - React components
 - `lib/` - Utilities and helpers
@@ -162,6 +165,7 @@ OPENAI_API_KEY=sk-xxxxx
 ### VS Code
 
 Install recommended extensions:
+
 - ESLint
 - Prettier
 - TypeScript

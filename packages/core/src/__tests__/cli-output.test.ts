@@ -14,7 +14,7 @@ function resultNamed(name: string, saved: string[]): GenerationResult {
     repo: `acme/${name}`,
     name,
     tools: [{ name: 'get_readme', description: 'Read', inputSchema: { type: 'object', properties: {}, required: [] }, source: { type: 'universal', file: 'generated' } }],
-    skipped: [{ name: 'GetWidget', source: 'readme', reason: 'no callable implementation' }],
+    skipped: [{ name: 'GetWidget', source: 'readme', reason: 'no callable implementation', detail: 'The README names it but shows no request.' }],
     sources: [{ type: 'universal', count: 1, files: [] }],
     classification: { type: 'library', confidence: 1, indicators: [] },
     metadata: { stars: 0, language: 'TypeScript' },

@@ -85,7 +85,7 @@ app.post('/users', (req, res) => {
       expect(exportDockerTool.inputSchema.required).toContain('language');
     });
 
-    it('should generate TypeScript Docker config', async () => {
+    it('should generate TypeScript Docker config that runs the saved index.ts', async () => {
       const result = await handleExportDocker({
         language: 'typescript',
         server_name: 'my-mcp-server',
@@ -95,51 +95,57 @@ app.post('/users', (req, res) => {
       expect(result.text).toContain('Dockerfile');
       expect(result.text).toContain('docker-compose.yml');
       expect(result.text).toContain('.dockerignore');
-      expect(result.text).toContain('node:20-slim');
-      expect(result.text).toContain('my-mcp-server');
+      expect(result.text).toContain('FROM node:22-alpine');
+      expect(result.text).toContain('CMD ["node", "index.ts"]');
+      expect(result.text).toContain('docker run -i --rm my-mcp-server-mcp');
+      expect(result.text).not.toMatch(/dist\/index\.js|npm run build/);
     });
 
-    it('should generate Python Docker config', async () => {
+    it('should generate Python Docker config that runs the saved server.py', async () => {
       const result = await handleExportDocker({
         language: 'python',
         server_name: 'py-mcp-server',
       });
 
-      expect(result.type).toBe('text');
-      expect(result.text).toContain('python:3.11-slim');
-      expect(result.text).toContain('requirements.txt');
-      expect(result.text).toContain('py-mcp-server');
+      expect(result.text).toContain('FROM python:3.12-slim');
+      expect(result.text).toContain('COPY requirements.txt');
+      expect(result.text).toContain('CMD ["python", "server.py"]');
+      expect(result.text).not.toContain('mcp_server');
     });
 
-    it('should include healthcheck when requested', async () => {
-      const result = await handleExportDocker({
-        language: 'typescript',
-        include_healthcheck: true,
-      });
+    it('should generate a multi-stage Go build', async () => {
+      const result = await handleExportDocker({ language: 'go', server_name: 'go-mcp-server' });
 
-      expect(result.text).toContain('HEALTHCHECK');
+      expect(result.text).toContain('COPY go.mod main.go ./');
+      expect(result.text).toContain('go mod tidy');
+      expect(result.text).toContain('ENTRYPOINT ["/usr/local/bin/go-mcp-server-mcp"]');
     });
 
-    it('should include port mapping when specified', async () => {
-      const result = await handleExportDocker({
-        language: 'typescript',
-        port: 3000,
-      });
+    it('should expose no port and no health check, because the server is stdio only', async () => {
+      const result = await handleExportDocker({ language: 'typescript' });
 
-      expect(result.text).toContain('3000:3000');
+      expect(result.text).not.toMatch(/^EXPOSE|HEALTHCHECK|ports:/m);
+      expect(exportDockerTool.inputSchema.properties).not.toHaveProperty('port');
+      expect(exportDockerTool.inputSchema.properties).not.toHaveProperty('include_healthcheck');
     });
 
-    it('should include environment variables', async () => {
+    it('should include environment variables in the Dockerfile and compose file', async () => {
       const result = await handleExportDocker({
         language: 'typescript',
         env_vars: {
-          API_KEY: 'secret',
+          API_BASE_URL: 'https://api.example.com',
           DEBUG: 'true',
         },
       });
 
-      expect(result.text).toContain('API_KEY=secret');
-      expect(result.text).toContain('DEBUG=true');
+      expect(result.text).toContain('ENV API_BASE_URL="https://api.example.com"');
+      expect(result.text).toContain('      DEBUG: "true"');
+    });
+
+    it('should refuse a language it has no template for', async () => {
+      const result = await handleExportDocker({ language: 'ruby' as never });
+
+      expect(result.text).toContain('Error generating Docker config');
     });
   });
 
@@ -149,6 +155,11 @@ app.post('/users', (req, res) => {
       expect(streamConvertTool.description).toContain('streaming');
       expect(streamConvertTool.inputSchema.properties).toHaveProperty('github_url');
       expect(streamConvertTool.inputSchema.required).toContain('github_url');
+    });
+
+    it('should offer every output language the generator writes', () => {
+      const props = streamConvertTool.inputSchema.properties as Record<string, { enum?: string[] }>;
+      expect(props.output_language.enum).toEqual(['typescript', 'python', 'go']);
     });
   });
 
