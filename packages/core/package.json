@@ -69,6 +69,7 @@
     "@types/node": "^20.19.43",
     "@types/prompts": "^2.4.9",
     "tsup": "^8.5.1",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   },
   "homepage": "https://github.com/nirholas/github-to-mcp#readme",

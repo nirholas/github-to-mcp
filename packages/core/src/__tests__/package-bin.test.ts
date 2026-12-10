@@ -7,7 +7,9 @@
 
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
@@ -39,7 +41,17 @@ describe('@nirholas/github-to-mcp package', () => {
   it('prints the package version for --version', () => {
     const cli = fileURLToPath(new URL('../cli.ts', import.meta.url));
     const tsx = fileURLToPath(new URL('../../node_modules/.bin/tsx', import.meta.url));
-    const out = execFileSync(tsx, [cli, '--version'], { encoding: 'utf8' });
-    expect(out.trim()).toBe(pkg.version);
+    const parser = fileURLToPath(new URL('../../../openapi-parser/src/index.ts', import.meta.url));
+    // The CLI imports the workspace parser by package name, which resolves to its built dist.
+    // Map it to the source so the check runs on a fresh install without building first.
+    const dir = mkdtempSync(join(tmpdir(), 'g2m-bin-'));
+    try {
+      const tsconfig = join(dir, 'tsconfig.json');
+      writeFileSync(tsconfig, JSON.stringify({ compilerOptions: { module: 'esnext', moduleResolution: 'bundler', baseUrl: '/', paths: { '@github-to-mcp/openapi-parser': [parser] } } }));
+      const out = execFileSync(tsx, ['--tsconfig', tsconfig, cli, '--version'], { encoding: 'utf8' });
+      expect(out.trim()).toBe(pkg.version);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 60_000);
 });
