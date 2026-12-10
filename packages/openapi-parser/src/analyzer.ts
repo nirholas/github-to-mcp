@@ -21,6 +21,13 @@ export interface EndpointInfo {
   deprecated?: boolean;
   isWebhook?: boolean;
   examples?: OperationExample[];
+  /** The operation's own `servers`, else its path item's. Absent when the document-level servers apply. */
+  servers?: ServerInfo[];
+}
+
+export interface ServerInfo {
+  url: string;
+  variables?: Record<string, { default?: string | number | boolean }>;
 }
 
 export interface ParameterInfo {
@@ -198,7 +205,20 @@ export class OpenApiAnalyzer {
       deprecated: operation.deprecated,
       isWebhook,
       examples: this.extractExamples(operation),
+      servers: this.extractServers(operation, pathItem),
     };
+  }
+
+  /**
+   * An operation's `servers` replace its path item's, which replace the document's
+   */
+  private extractServers(
+    operation: OpenAPIV3.OperationObject,
+    pathItem: OpenAPIV3.PathItemObject
+  ): ServerInfo[] | undefined {
+    const servers = operation.servers?.length ? operation.servers : pathItem.servers;
+    if (!servers?.length) return undefined;
+    return servers.map(server => ({ url: server.url, variables: server.variables as ServerInfo['variables'] }));
   }
 
   /**

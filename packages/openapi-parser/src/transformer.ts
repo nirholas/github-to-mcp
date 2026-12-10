@@ -6,7 +6,9 @@
  */
 
 import { OpenAPIV3 } from 'openapi-types';
-import type { EndpointInfo, ParameterInfo, PaginationPattern, OperationExample } from './analyzer.js';
+import type { EndpointInfo, ParameterInfo, PaginationPattern, OperationExample, ServerInfo } from './analyzer.js';
+
+const BODY_CONTENT_TYPES = ['application/json', 'application/x-www-form-urlencoded', 'multipart/form-data'];
 
 export interface McpToolDefinition {
   name: string;
@@ -47,10 +49,12 @@ export interface RequestPlan {
   /** Arguments that travel in the path, query string or headers, by their name in the document */
   parameters: Array<{ name: string; in: 'path' | 'query' | 'header' }>;
   /**
-   * The JSON request body. With `fields`, those properties are top-level tool arguments and
-   * together form the body. Without, the whole body is the single argument `body`.
+   * The request body, as JSON, a URL-encoded form or a multipart form, in that order of
+   * preference when the operation offers several. With `fields`, those properties are
+   * top-level tool arguments and together form the body. Without, the whole body is the single
+   * argument `body`. `fileFields` are the multipart fields that carry a file, sent as uploads.
    */
-  body?: { contentType: string; fields?: string[] };
+  body?: { contentType: string; fields?: string[]; fileFields?: string[] };
 }
 
 export interface TransformOptions {
@@ -145,38 +149,68 @@ export class OpenApiTransformer {
       parameters.push({ name: param.name, in: param.in });
     }
 
-    const plan: RequestPlan = { baseUrl: this.getBaseUrl(), parameters };
+    const plan: RequestPlan = { baseUrl: this.getBaseUrl(endpoint.servers), parameters };
 
-    const jsonContent = endpoint.requestBody?.content['application/json'];
-    if (jsonContent?.schema) {
-      plan.body = this.shouldFlattenRequestBody(jsonContent.schema)
-        ? { contentType: 'application/json', fields: Object.keys(jsonContent.schema.properties) }
-        : { contentType: 'application/json' };
+    const body = this.selectRequestBody(endpoint);
+    if (body) {
+      if (this.shouldFlattenRequestBody(body.schema, body.contentType)) {
+        plan.body = { contentType: body.contentType, fields: Object.keys(body.schema.properties) };
+        if (body.contentType === 'multipart/form-data') {
+          const fileFields = Object.keys(body.schema.properties).filter(key => this.isFileField(body.schema.properties[key]));
+          if (fileFields.length > 0) plan.body.fileFields = fileFields;
+        }
+      } else {
+        plan.body = { contentType: body.contentType };
+      }
     }
 
     return plan;
   }
 
   /**
-   * Absolute base URL the document declares for its API, if any
+   * The body media type the tool sends. JSON wins when an operation offers several, then a
+   * URL-encoded form, then a multipart form.
    */
-  private getBaseUrl(): string | undefined {
-    const doc = this.spec as any;
-    const server = doc.servers?.[0];
-    let url: string | undefined;
+  private selectRequestBody(endpoint: EndpointInfo): { contentType: string; schema: any } | undefined {
+    const content = endpoint.requestBody?.content;
+    if (!content) return undefined;
+    for (const contentType of BODY_CONTENT_TYPES) {
+      if (content[contentType]?.schema) return { contentType, schema: content[contentType].schema };
+    }
+    return undefined;
+  }
 
-    if (server?.url) {
-      url = String(server.url).replace(/\{([^}]+)\}/g, (match: string, key: string) =>
+  private isFileField(schema: any): boolean {
+    return schema?.type === 'string' && (schema.format === 'binary' || schema.contentEncoding === 'base64');
+  }
+
+  /**
+   * Absolute base URL for an operation, if one is declared. The operation's (or its path's)
+   * `servers` take precedence over the document's. A relative server URL names no host, so the
+   * first absolute one is used instead.
+   */
+  private getBaseUrl(override?: ServerInfo[]): string | undefined {
+    const doc = this.spec as any;
+    const absolute = (server: ServerInfo): string | undefined => {
+      if (!server?.url) return undefined;
+      const url = String(server.url).replace(/\{([^}]+)\}/g, (match: string, key: string) =>
         server.variables?.[key]?.default !== undefined ? String(server.variables[key].default) : match
       );
-    } else if (doc.host) {
+      return /^https?:\/\//i.test(url) ? url.replace(/\/+$/, '') : undefined;
+    };
+
+    for (const server of [...(override ?? []), ...(doc.servers ?? [])]) {
+      const url = absolute(server);
+      if (url) return url;
+    }
+
+    if (!doc.servers?.length && doc.host) {
       const scheme = Array.isArray(doc.schemes) && doc.schemes.length > 0 && !doc.schemes.includes('https')
         ? doc.schemes[0]
         : 'https';
-      url = `${scheme}://${doc.host}${doc.basePath ?? ''}`;
+      return `${scheme}://${doc.host}${doc.basePath ?? ''}`.replace(/\/+$/, '');
     }
-
-    return url && /^https?:\/\//i.test(url) ? url.replace(/\/+$/, '') : undefined;
+    return undefined;
   }
 
   /**
@@ -288,26 +322,31 @@ export class OpenApiTransformer {
     }
 
     // Add request body
-    if (endpoint.requestBody) {
-      const jsonContent = endpoint.requestBody.content['application/json'];
-      if (jsonContent?.schema) {
-        // Flatten request body into parameters or nest it
-        if (this.shouldFlattenRequestBody(jsonContent.schema)) {
-          const bodySchema = this.convertSchemaToJsonSchema(jsonContent.schema);
-          if (bodySchema.properties) {
-            Object.assign(properties, bodySchema.properties);
-            if (bodySchema.required) {
-              required.push(...bodySchema.required);
+    const body = this.selectRequestBody(endpoint);
+    if (body && endpoint.requestBody) {
+      // Flatten request body into parameters or nest it
+      if (this.shouldFlattenRequestBody(body.schema, body.contentType)) {
+        const bodySchema = this.convertSchemaToJsonSchema(body.schema);
+        if (bodySchema.properties) {
+          if (body.contentType === 'multipart/form-data') {
+            for (const [key, value] of Object.entries<any>(bodySchema.properties)) {
+              if (this.isFileField(body.schema.properties[key])) {
+                value.description = [value.description, 'File content as text, sent as an uploaded file.'].filter(Boolean).join(' ');
+              }
             }
           }
-        } else {
-          properties.body = this.convertSchemaToJsonSchema(
-            jsonContent.schema,
-            endpoint.requestBody.description
-          );
-          if (endpoint.requestBody.required) {
-            required.push('body');
+          Object.assign(properties, bodySchema.properties);
+          if (bodySchema.required) {
+            required.push(...bodySchema.required);
           }
+        }
+      } else {
+        properties.body = this.convertSchemaToJsonSchema(
+          body.schema,
+          endpoint.requestBody.description
+        );
+        if (endpoint.requestBody.required) {
+          required.push('body');
         }
       }
     }
@@ -459,7 +498,11 @@ export class OpenApiTransformer {
   /**
    * Determine if request body should be flattened
    */
-  private shouldFlattenRequestBody(schema: any): boolean {
+  private shouldFlattenRequestBody(schema: any, contentType: string = 'application/json'): boolean {
+    // A form is a flat list of fields, so it is always spread out into arguments
+    if (contentType !== 'application/json') {
+      return Boolean(schema.properties) && Object.keys(schema.properties).length > 0;
+    }
     // Flatten if it's a simple object with properties
     if (schema.type === 'object' && schema.properties) {
       const propCount = Object.keys(schema.properties).length;

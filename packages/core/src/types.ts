@@ -105,10 +105,16 @@ export interface HttpCall {
   baseUrl?: string;
   /** Arguments sent in the path, query string or headers, under their name in the document */
   parameters: Array<{ name: string; in: 'path' | 'query' | 'header' }>;
-  /** JSON body. With `fields`, those arguments form the body; without, the argument `body` is the body. */
-  body?: { contentType: string; fields?: string[] };
+  /** Headers sent on every call, for example a fixed `Accept` or `X-API-Version` */
+  headers?: Record<string, string>;
+  /**
+   * Request body, sent as JSON, a URL-encoded form or a multipart form according to `contentType`.
+   * With `fields`, those arguments form the body; without, the argument `body` is the body.
+   * `fileFields` are multipart fields sent as file uploads.
+   */
+  body?: { contentType: string; fields?: string[]; fileFields?: string[] };
   /** Credential the operation needs, read from the environment variable `env` */
-  auth?: { kind: 'bearer' | 'basic' | 'header' | 'query' | 'cookie'; name?: string; env: string };
+  auth?: { kind: 'bearer' | 'basic' | 'header' | 'query' | 'cookie'; name?: string; env: string; /** Text placed before the secret in a `header` value, for example `Token ` */ prefix?: string };
 }
 
 export interface ExtractedTool {

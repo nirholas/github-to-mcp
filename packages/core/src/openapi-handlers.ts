@@ -84,8 +84,24 @@ interface HttpCall {
   path: string;
   baseUrl?: string;
   parameters: { name: string; in: 'path' | 'query' | 'header' }[];
-  body?: { contentType: string; fields?: string[] };
-  auth?: { kind: 'bearer' | 'basic' | 'header' | 'query' | 'cookie'; name?: string; env: string };
+  headers?: Record<string, string>;
+  body?: { contentType: string; fields?: string[]; fileFields?: string[] };
+  auth?: { kind: 'bearer' | 'basic' | 'header' | 'query' | 'cookie'; name?: string; env: string; prefix?: string };
+}
+
+// A form body is a flat list of fields. Arrays repeat the field, objects are sent as JSON.
+function formEntries(payload: unknown): [string, string][] {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('A form body must be an object of fields');
+  }
+  const entries: [string, string][] = [];
+  for (const [key, value] of Object.entries(payload)) {
+    if (value === undefined || value === null) continue;
+    for (const item of Array.isArray(value) ? value : [value]) {
+      entries.push([key, typeof item === 'object' ? JSON.stringify(item) : String(item)]);
+    }
+  }
+  return entries;
 }
 
 async function callApi(call: HttpCall, args: Record<string, unknown>) {
@@ -94,7 +110,7 @@ async function callApi(call: HttpCall, args: Record<string, unknown>) {
     throw new Error('This API document does not name an absolute server URL. Set API_BASE_URL, for example https://api.example.com/v1');
   }
 
-  const headers: Record<string, string> = { 'Accept': 'application/json' };
+  const headers: Record<string, string> = { 'Accept': 'application/json', ...call.headers };
   const query = new URLSearchParams();
   let path = call.path;
 
@@ -117,14 +133,27 @@ async function callApi(call: HttpCall, args: Record<string, unknown>) {
     throw new Error('Missing required path parameter ' + unfilled[0].slice(1, -1));
   }
 
-  let body: string | undefined;
+  let body: string | URLSearchParams | FormData | undefined;
   if (call.body) {
     const payload = call.body.fields
       ? Object.fromEntries(call.body.fields.filter(field => args[field] !== undefined).map(field => [field, args[field]]))
       : args.body;
     if (payload !== undefined) {
-      headers['Content-Type'] = call.body.contentType;
-      body = JSON.stringify(payload);
+      if (call.body.contentType === 'multipart/form-data') {
+        // fetch adds the Content-Type header, with the boundary it chose
+        const form = new FormData();
+        for (const [key, value] of formEntries(payload)) {
+          if (call.body.fileFields?.includes(key)) form.append(key, new Blob([value]), key);
+          else form.append(key, value);
+        }
+        body = form;
+      } else if (call.body.contentType === 'application/x-www-form-urlencoded') {
+        headers['Content-Type'] = call.body.contentType;
+        body = new URLSearchParams(formEntries(payload));
+      } else {
+        headers['Content-Type'] = call.body.contentType;
+        body = JSON.stringify(payload);
+      }
     }
   }
 
@@ -132,7 +161,7 @@ async function callApi(call: HttpCall, args: Record<string, unknown>) {
   if (call.auth && secret) {
     if (call.auth.kind === 'bearer') headers['Authorization'] = 'Bearer ' + secret;
     else if (call.auth.kind === 'basic') headers['Authorization'] = 'Basic ' + Buffer.from(secret).toString('base64');
-    else if (call.auth.kind === 'header') headers[call.auth.name as string] = secret;
+    else if (call.auth.kind === 'header') headers[call.auth.name as string] = (call.auth.prefix || '') + secret;
     else if (call.auth.kind === 'cookie') headers['Cookie'] = call.auth.name + '=' + secret;
     else query.set(call.auth.name as string, secret);
   }
