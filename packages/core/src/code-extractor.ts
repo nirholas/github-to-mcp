@@ -636,9 +636,6 @@ export class CodeExtractor {
       }
     }
 
-    // Generate implementation
-    const implementation = this.generateImplementation(method);
-
     return {
       name: this.toToolName(method.name),
       description: method.description || `Call ${method.name}`,
@@ -647,7 +644,6 @@ export class CodeExtractor {
         properties,
         required
       },
-      implementation,
       source: {
         type: 'code',
         file: method.file,
@@ -676,21 +672,5 @@ export class CodeExtractor {
    */
   private toToolName(methodName: string): string {
     return methodName.replace(/([A-Z])/g, '_$1').toLowerCase();
-  }
-
-  /**
-   * Generate implementation code
-   */
-  private generateImplementation(method: SdkMethod): string {
-    const paramNames = method.parameters.map(p => p.name);
-    
-    return `async function ${method.name}(args: any) {
-  const { ${paramNames.join(', ')} } = args;
-  
-  // Call SDK method
-  const result = await sdk.${method.name}(${paramNames.join(', ')});
-  
-  return result;
-}`;
   }
 }

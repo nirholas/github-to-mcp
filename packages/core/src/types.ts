@@ -142,10 +142,26 @@ export interface SourceBreakdown {
   files: string[];
 }
 
+/**
+ * A tool the generator found but did not register, because the generated server has nothing
+ * it could run for it
+ */
+export interface SkippedTool {
+  name: string;
+  source: SourceType;
+  /** Always a short, fixed phrase suitable for a summary line */
+  reason: string;
+  /** What the source did and did not give the generator, to help the user act on it */
+  detail: string;
+}
+
 export interface GenerationResult {
   repo: string;
   name: string;
+  /** The tools the generated server registers. Every one has a handler that can run. */
   tools: ExtractedTool[];
+  /** Tools that were found but not registered, with the reason */
+  skipped: SkippedTool[];
   sources: SourceBreakdown[];
   classification: RepoClassification;
   metadata: {

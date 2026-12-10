@@ -5,6 +5,7 @@
  */
 
 import type { ExtractedTool } from './types';
+import { isCallable } from './callable';
 
 /**
  * Render a JSON value as a Python literal (JSON's true, false and null are not Python).
@@ -134,7 +135,9 @@ export class PythonGenerator {
   /**
    * Generate complete Python MCP server code
    */
-  generateServer(tools: ExtractedTool[], repoName: string, owner: string): string {
+  generateServer(allTools: ExtractedTool[], repoName: string, owner: string): string {
+    // A tool with nothing to run is not registered at all, so no handler is ever a placeholder
+    const tools = allTools.filter(isCallable);
     const toolDefinitions = this.generateToolDefinitions(tools);
     const toolHandlers = this.generateToolHandlers(tools, owner, repoName);
     
@@ -167,8 +170,6 @@ async def list_tools() -> list[Tool]:
 async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
     """Handle tool calls."""
 ${toolHandlers}
-    else:
-        raise ValueError(f"Unknown tool: {name}")
 
 async def main():
     """Run the MCP server."""
@@ -229,6 +230,9 @@ if __name__ == "__main__":
 ${impl}`;
     });
     
+    handlers.push(handlers.length === 0
+      ? '    raise ValueError(f"Unknown tool: {name}")'
+      : '    else:\n        raise ValueError(f"Unknown tool: {name}")');
     return handlers.join('\n');
   }
 
@@ -246,14 +250,7 @@ ${impl}`;
       return `        return await call_api(${toPython(tool.http)}, arguments)`;
     }
 
-    // Check if it's a GraphQL tool
-    if (tool.source.type === 'graphql') {
-      return this.generateGraphQLToolPython(tool);
-    }
-
-    // Default implementation
-    return `        # TODO: Implement ${tool.name}
-        return [TextContent(type="text", text=f"Tool ${tool.name} called with args: {arguments}")]`;
+    return this.generateGraphQLToolPython(tool);
   }
 
   /**
@@ -319,7 +316,7 @@ ${impl}`;
             return [TextContent(type="text", text=json.dumps(results, indent=2))]`;
 
       default:
-        return `        return [TextContent(type="text", text=f"Tool ${name} not implemented")]`;
+        throw new Error(`No Python implementation for the universal tool ${name}`);
     }
   }
 
@@ -327,11 +324,14 @@ ${impl}`;
    * Generate Python code for GraphQL tools
    */
   private generateGraphQLToolPython(tool: ExtractedTool): string {
+    // isCallable has already checked that both are present
+    const query = tool.implementation!.match(/query = `([^`]+)`/)![1];
+    const endpoint = tool.implementation!.match(/fetch\('([^']+)'/)![1];
     return `        import httpx
-        query = """${tool.implementation?.match(/query = `([^`]+)`/)?.[1] || 'query { __typename }'}"""
+        query = ${JSON.stringify(query)}
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                "${tool.implementation?.match(/fetch\('([^']+)'/)?.[1] || '/graphql'}",
+                ${JSON.stringify(endpoint)},
                 json={"query": query, "variables": arguments}
             )
             response.raise_for_status()

@@ -28,8 +28,8 @@ function authKind(auth: ToolAuth | undefined): HttpCall['auth'] {
 }
 
 /** A function name that is a valid identifier and cannot collide with the server's own helpers. */
-function handlerName(toolName: string, taken: Set<string>): string {
-  const base = `api_${toolName.replace(/[^A-Za-z0-9_]/g, '_')}`;
+function handlerName(toolName: string, taken: Set<string>, prefix: string): string {
+  const base = `${prefix}_${toolName.replace(/[^A-Za-z0-9_]/g, '_')}`;
   let candidate = base;
   for (let n = 2; taken.has(candidate); n++) candidate = `${base}_${n}`;
   taken.add(candidate);
@@ -58,18 +58,36 @@ export function toolFromOpenApiOperation(
     body: request.body,
     auth: authKind(tool.metadata.auth),
   };
-  const handler = handlerName(tool.name, taken);
 
+  return toolWithHttpHandler(
+    { name: tool.name, description: tool.description, inputSchema: tool.inputSchema, source: { type: 'openapi', file } },
+    http,
+    taken,
+    'api'
+  );
+}
+
+/**
+ * Give a tool the handler code for an HTTP request: the one function that calls the shared `callApi`.
+ * Used for operations from an OpenAPI document and for requests a README shows.
+ *
+ * @param taken Handler names already in use, so that two tools never share a function.
+ * @param prefix Starts the handler name; sources use different ones so their names cannot collide.
+ */
+export function toolWithHttpHandler(
+  tool: Pick<ExtractedTool, 'name' | 'description' | 'inputSchema' | 'source' | 'examples'>,
+  http: HttpCall,
+  taken: Set<string>,
+  prefix: string
+): ExtractedTool {
+  const handler = handlerName(tool.name, taken, prefix);
   return {
-    name: tool.name,
-    description: tool.description,
-    inputSchema: tool.inputSchema,
+    ...tool,
     handler,
     http,
     implementation: `async function ${handler}(args: Record<string, unknown> = {}) {
   return await callApi(${JSON.stringify(http, null, 2).replace(/\n/g, '\n  ')}, args);
-}`,
-    source: { type: 'openapi', file }
+}`
   };
 }
 
@@ -77,7 +95,7 @@ export function toolFromOpenApiOperation(
  * Shared code that every OpenAPI handler in a generated TypeScript server calls.
  * Emitted once, only when the server has at least one such handler.
  */
-export const OPENAPI_RUNTIME_TS = `// HTTP access for tools generated from OpenAPI documents.
+export const OPENAPI_RUNTIME_TS = `// HTTP access for tools generated from OpenAPI documents and from requests shown in a README.
 // Set API_BASE_URL to point every call at another host (a staging server, a local copy).
 interface HttpCall {
   method: string;

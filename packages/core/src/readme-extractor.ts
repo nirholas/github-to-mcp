@@ -11,6 +11,8 @@
 
 import { marked } from 'marked';
 import { ExtractedTool, CodeExample } from './types';
+import { parseHttpExamples } from './http-examples';
+import { toolWithHttpHandler } from './openapi-handlers';
 
 export class ReadmeExtractor {
   /**
@@ -22,8 +24,32 @@ export class ReadmeExtractor {
     // Parse markdown
     const tokens = marked.lexer(readme);
 
-    // 1. Extract from code examples (JS/TS)
-    const examples = this.extractCodeExamples(tokens);
+    // 1. HTTP requests the README shows (curl, fetch, axios): each becomes a tool that makes that request
+    const handlerNames = new Set<string>();
+    let heading = '';
+    for (const token of tokens) {
+      if (token.type === 'heading') heading = token.text;
+      if (token.type !== 'code') continue;
+      for (const example of parseHttpExamples(token.text, token.lang || '', heading)) {
+        tools.push(
+          toolWithHttpHandler(
+            {
+              name: example.name,
+              description: example.description,
+              inputSchema: example.inputSchema,
+              examples: [token.text],
+              source: { type: 'readme', file: 'README.md', line: 0 }
+            },
+            example.http,
+            handlerNames,
+            'http'
+          )
+        );
+      }
+    }
+
+    // 2. Other JS/TS examples: SDK calls. They name a method, but the README gives no request to make for it.
+    const examples = this.extractCodeExamples(tokens).filter(example => !this.isHttpSnippet(example.code));
     for (const example of examples) {
       const tool = this.exampleToTool(example);
       if (tool) {
@@ -31,11 +57,11 @@ export class ReadmeExtractor {
       }
     }
 
-    // 2. Extract from Python @mcp.tool decorators
+    // 3. Extract from Python @mcp.tool decorators
     const pythonTools = this.extractPythonMcpTools(tokens);
     tools.push(...pythonTools);
 
-    // 3. Extract from tool lists in text ("Available Tools" sections)
+    // 4. Extract from tool lists in text ("Available Tools" sections)
     const listTools = this.extractToolLists(tokens);
     tools.push(...listTools);
 
@@ -291,7 +317,6 @@ export class ReadmeExtractor {
           properties: params,
           required: Object.keys(params).filter(k => params[k].required)
         },
-        implementation: this.generateImplementation(methodName, params),
         examples: [example.code],
         source: {
           type: 'readme',
@@ -353,20 +378,11 @@ export class ReadmeExtractor {
   }
 
   /**
-   * Generate implementation code
+   * A fetch or axios call is a request, not an SDK method. When the request could not be read
+   * (its URL is a variable, say), there is no tool to make from it.
    */
-  private generateImplementation(methodName: string, params: Record<string, any>): string {
-    const paramNames = Object.keys(params);
-    
-    return `async function ${methodName}(args: any) {
-  const { ${paramNames.join(', ')} } = args;
-  
-  // Auto-generated implementation for ${methodName}
-  // Calls the underlying API method with validated parameters
-  const response = await api.${methodName}({ ${paramNames.join(', ')} });
-  
-  return response;
-}`;
+  private isHttpSnippet(code: string): boolean {
+    return /\bfetch\(|\baxios\b/.test(code);
   }
 
   /**

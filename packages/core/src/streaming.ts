@@ -5,6 +5,8 @@
  */
 
 import { GithubToMcpGenerator } from './index';
+import { selectTools } from './callable';
+import { toolFromOpenApiOperation } from './openapi-handlers';
 import {
   GithubToMcpOptions,
   ExtractedTool,
@@ -592,8 +594,8 @@ export class StreamingGenerator {
         };
       }
 
-      // Deduplicate tools
-      const uniqueTools = this.deduplicateTools(tools);
+      // Register only the tools whose handler can run, then remove duplicates among them
+      const { tools: uniqueTools, skipped } = selectTools(tools, found => this.deduplicateTools(found));
 
       // Generate code
       const outputLanguage = this.options.outputLanguage || 'typescript';
@@ -622,12 +624,13 @@ export class StreamingGenerator {
         repo: githubUrl,
         name: repoMeta.repo,
         tools: uniqueTools,
+        skipped,
         sources,
         classification,
         metadata,
         generate: () => generator['generateCode'](uniqueTools, repoMeta.repo, repoMeta.owner, outputLanguage),
         generatePython: () => pythonGenerator.generateServer(uniqueTools, repoMeta.repo, repoMeta.owner),
-        save: async (outputDir: string) => generator['saveToFiles'](uniqueTools, repoMeta.repo, repoMeta.owner, outputDir),
+        save: async (outputDir: string) => generator['saveToFiles'](uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped),
         download: () => generator['downloadZip'](uniqueTools, repoMeta.repo)
       };
 
@@ -712,38 +715,25 @@ export class StreamingGenerator {
     convertOpenApiToMcp: any
   ): Promise<ExtractedTool[]> {
     const tools: ExtractedTool[] = [];
-    
-    try {
-      const specPatterns = [
-        'openapi.json', 'openapi.yaml', 'openapi.yml',
-        'swagger.json', 'swagger.yaml', 'swagger.yml',
-        'api-spec.json', 'api-spec.yaml',
-        'api/openapi.json', 'api/openapi.yaml',
-        'docs/openapi.json', 'docs/openapi.yaml',
-        'spec/openapi.json', 'spec/openapi.yaml'
-      ];
+    const handlerNames = new Set<string>();
 
-      for (const pattern of specPatterns) {
+    try {
+      const specs = await github.findApiSpecs(owner, repo);
+
+      for (const spec of specs) {
         try {
-          const content = await github.getFile(owner, repo, pattern);
-          if (content) {
-            const spec = pattern.endsWith('.json') 
-              ? JSON.parse(content) 
-              : (await import('yaml')).parse(content);
-            
-            const mcpTools = await convertOpenApiToMcp(spec);
-            tools.push(...mcpTools.map((t: any) => ({
-              ...t,
-              source: { type: 'openapi' as const, file: pattern }
-            })));
-            break;
+          const converted = await convertOpenApiToMcp(spec.spec);
+          for (const tool of converted.tools) {
+            // Same conversion as the non-streaming pipeline: a handler that makes the operation's HTTP request
+            const extracted = toolFromOpenApiOperation(tool, spec.path, handlerNames);
+            if (extracted) tools.push(extracted);
           }
         } catch {
-          // File not found, continue
+          // This document could not be converted; try the next one
         }
       }
-    } catch (error) {
-      // OpenAPI extraction failed, return empty
+    } catch {
+      // The repository has no readable API documents
     }
 
     return tools;

@@ -15,6 +15,7 @@ import { CodeExtractor } from './code-extractor';
 import { GraphQLExtractor } from './graphql-extractor';
 import { McpIntrospector } from './mcp-introspector';
 import { PythonGenerator } from './python-generator';
+import { isCallable, selectTools } from './callable';
 import { GoGenerator } from './go-generator';
 import { convertOpenApiToMcp } from '@github-to-mcp/openapi-parser';
 import { OPENAPI_RUNTIME_TS, toolFromOpenApiOperation } from './openapi-handlers';
@@ -25,7 +26,8 @@ import {
   SourceBreakdown,
   RepoClassification,
   RepoType,
-  OutputLanguage
+  OutputLanguage,
+  SkippedTool
 } from './types';
 import * as fs from 'fs/promises';
 import * as path from 'path';
@@ -146,23 +148,24 @@ export class GithubToMcpGenerator {
       files: []
     });
 
-    // Deduplicate tools
-    const uniqueTools = this.deduplicateTools(tools);
-
     // Determine output language
     const outputLanguage = this.options.outputLanguage || 'typescript';
+
+    // Register only the tools whose handler can run, then remove duplicates among them
+    const { tools: uniqueTools, skipped } = selectTools(tools, found => this.deduplicateTools(found));
 
     // Build result
     const result: GenerationResult = {
       repo: githubUrl,
       name: repoMeta.repo,
       tools: uniqueTools,
+      skipped,
       sources,
       classification,
       metadata,
       generate: () => this.generateCode(uniqueTools, repoMeta.repo, repoMeta.owner, outputLanguage),
       generatePython: () => this.pythonGenerator.generateServer(uniqueTools, repoMeta.repo, repoMeta.owner),
-      save: async (outputDir: string) => this.saveToFiles(uniqueTools, repoMeta.repo, repoMeta.owner, outputDir),
+      save: async (outputDir: string) => this.saveToFiles(uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped),
       download: () => this.downloadZip(uniqueTools, repoMeta.repo)
     };
 
@@ -574,11 +577,14 @@ export class GithubToMcpGenerator {
   /**
    * Generate TypeScript MCP server code
    */
-  private generateCode(tools: ExtractedTool[], repoName: string, owner?: string, language: OutputLanguage = 'typescript'): string {
+  private generateCode(allTools: ExtractedTool[], repoName: string, owner?: string, language: OutputLanguage = 'typescript'): string {
     // If Python output requested, use Python generator
     if (language === 'python') {
-      return this.pythonGenerator.generateServer(tools, repoName, owner || 'unknown');
+      return this.pythonGenerator.generateServer(allTools, repoName, owner || 'unknown');
     }
+
+    // A tool with nothing to run is not registered at all, so no handler is ever a placeholder
+    const tools = allTools.filter(isCallable);
 
     const toolDefinitions = tools.map(t => ({
       name: t.name,
@@ -659,8 +665,9 @@ main().catch(console.error);
   /**
    * Save generated code to files
    */
-  private async saveToFiles(tools: ExtractedTool[], repoName: string, owner: string, outputDir: string): Promise<void> {
+  private async saveToFiles(allTools: ExtractedTool[], repoName: string, owner: string, outputDir: string, skipped: SkippedTool[] = []): Promise<void> {
     await fs.mkdir(outputDir, { recursive: true });
+    const tools = allTools.filter(isCallable);
 
     // Generate main server file
     const serverCode = this.generateCode(tools, repoName, owner);
@@ -688,14 +695,14 @@ main().catch(console.error);
     );
 
     // Generate README
-    const readme = this.generateReadme(tools, repoName);
+    const readme = this.generateReadme(tools, repoName, skipped);
     await fs.writeFile(path.join(outputDir, 'README.md'), readme);
   }
 
   /**
    * Generate README for the MCP server
    */
-  private generateReadme(tools: ExtractedTool[], repoName: string): string {
+  private generateReadme(tools: ExtractedTool[], repoName: string, skipped: SkippedTool[] = []): string {
     const toolsList = tools.map(t => `- \`${t.name}\`: ${t.description}`).join('\n');
 
     return `# ${repoName} MCP Server
@@ -706,7 +713,13 @@ Auto-generated MCP server with ${tools.length} tools.
 
 ${toolsList}
 
-## Installation
+${skipped.length > 0 ? `## Not included
+
+${skipped.length} tool${skipped.length === 1 ? ' was' : 's were'} found but left out because there is no callable implementation for ${skipped.length === 1 ? 'it' : 'them'}:
+
+${skipped.map(t => `- \`${t.name}\` (${t.source}): ${t.detail}`).join('\n')}
+
+` : ''}## Installation
 
 \`\`\`bash
 npm install
@@ -722,8 +735,9 @@ Requires Node.js 22.18 or newer, which runs the TypeScript file directly.
 Set \`GITHUB_TOKEN\` to raise the GitHub API rate limit from 60 to 5000
 requests per hour.${tools.some(t => t.http) ? `
 
-Tools generated from an OpenAPI document call that API. They use the server URL
-from the document; set \`API_BASE_URL\` to call another host. Credentials come
+Tools generated from an OpenAPI document, or from an HTTP request shown in the
+README (curl, fetch or axios), call that API. They use the server URL from the
+document or the example; set \`API_BASE_URL\` to call another host. Credentials come
 from environment variables: ${[...new Set(tools.flatMap(t => (t.http?.auth ? [`\`${t.http.auth.env}\``] : [])))].join(', ') || 'none are required'}.` : ''}
 
 ## Use with an MCP client
