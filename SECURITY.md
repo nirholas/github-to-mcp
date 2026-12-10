@@ -255,3 +255,21 @@ If you discover a security issue, please report it responsibly:
 2. Email the maintainer or open a private security advisory on GitHub
 3. Include steps to reproduce the vulnerability
 4. Allow reasonable time for a fix before disclosure
+
+<!-- pq-crypto:start -->
+## Cryptography and post-quantum readiness
+
+Reviewed 2026-12-10 against NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA), NIST IR 8547 and NSA CNSA 2.0.
+
+| Area | What this repository uses | Quantum status |
+|---|---|---|
+| Transport (Node.js) | TLS comes from the OpenSSL bundled with Node. `engines.node` is `^22.20.0 \|\| >=24.5.0`. | Node 22.20+ and 24.5+ bundle OpenSSL 3.5, which offers the hybrid X25519MLKEM768 key exchange (X25519 plus ML-KEM-768, FIPS 203) by default. Node 18 and 20 are end of life and bundle OpenSSL 3.0, which cannot negotiate it. |
+| Session ids | `apps/web/lib/api/session-manager.ts` names each conversion session `session_<uuid>` from `crypto.randomUUID()` (122 random bits). The id is the only credential for reading a session, so it used to be built from the clock and `Math.random`, which an attacker could narrow down. | Symmetric and safe. A test pins the format and shows that the id does not depend on `Math.random` or the clock. |
+| VS Code webviews | `apps/vscode/src/utils/nonce.ts` draws the Content-Security-Policy script nonce for both webview panels from `crypto.randomBytes(16)` (128 bits, hex). | Symmetric and safe. |
+| OpenAPI analysis | `packages/openapi-parser` only detects, by string match, that an analyzed Express app uses `jsonwebtoken`, and maps it to an OpenAPI security scheme. It signs and verifies nothing itself. | Nothing to migrate. |
+| Generated servers | The generated MCP servers and their Dockerfile templates (`node:24-alpine`, `python:3.11-slim`) carry no keys. TLS terminates at the platform that hosts them. | Node 24 and Debian trixie negotiate the hybrid key exchange when the host supports it. |
+
+Dates that apply: NIST IR 8547 (final, October 2026) deprecates quantum-vulnerable signatures and key establishment (RSA, ECDSA, EdDSA, ECDH) after 2030 and disallows them after 2035, and disallows 112-bit symmetric ciphers in 2030. CNSA 2.0 requires quantum-resistant algorithms in new US National Security System acquisitions from 2027-01-01. AES-256 and SHA-256 or stronger keep their security margin against quantum search.
+
+Report a weakness in this section the same way as any other vulnerability. To re-run the scan: `node scripts/pq-scan.mjs <path-to-this-repo>` from [nirholas/three.ws](https://github.com/nirholas/three.ws).
+<!-- pq-crypto:end -->
