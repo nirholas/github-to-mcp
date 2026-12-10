@@ -242,7 +242,7 @@ The web interface provides the simplest way to convert repositories:
 5. Review the generated tools and code
 6. Download the MCP server package or copy the configuration
 
-The web interface also provides an interactive playground where you can test generated tools before downloading.
+The web interface also has a playground that connects to an MCP server and runs its tools. On the public site it connects to servers that are already running (HTTP or SSE); starting a generated server needs the app running locally (see [Interactive Playground](#-interactive-playground)).
 
 ### 💻 Command Line Interface
 
@@ -640,7 +640,7 @@ The web application includes an interactive playground for testing generated too
 4. Click **"Execute"** to run the tool
 5. View the JSON response
 
-The playground executes tools in a sandboxed environment and displays results in real-time.
+The playground runs a tool by calling it on a real MCP server and shows the server's actual reply or error. It has no sample tools and no canned results. Starting a process (a stdio server, or the generated code of a conversion) is allowed only where the host opts in: when you run the app yourself with `pnpm dev`, or when the operator sets `PLAYGROUND_ALLOW_LOCAL_EXECUTION=true`. On the public site it is off, and the playground says so and shows how to run the server yourself (download the zip, then `npm install` and `node index.ts`). **Playground v2** (`/playground/v2`) connects to any public HTTP or SSE MCP server URL, with tabs for tools, resources and prompts.
 
 ### 🔗 Sharing Playground Sessions
 

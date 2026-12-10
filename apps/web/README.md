@@ -1,505 +1,90 @@
-# GitHub to MCP - Web Application
+# GitHub to MCP: web application
 
-A modern web interface for converting GitHub repositories into Model Context Protocol (MCP) servers. Built with Next.js 14, React 18, and TypeScript.
+The web interface for [github-to-mcp](../../README.md). Paste a GitHub repository URL, watch the generator read it, and download the MCP server it writes (TypeScript, with a Python copy), a Dockerfile, and a config for Claude Desktop, Cursor, VS Code or Claude Code. A Playground connects to a real MCP server and runs its tools.
 
-## Features
+Built with Next.js 15 (App Router), React 18 and TypeScript. The conversion itself is the `@nirholas/github-to-mcp` library, the same code the CLI runs.
 
-### 🔄 Repository Conversion
-- Convert any GitHub repository to MCP server format
-- Support for OpenAPI specs, GraphQL schemas, and README documentation
-- Real-time progress tracking during conversion
-- Multi-step generation with visual feedback
+## What the app does
 
-### 🎮 Interactive Playground
-- Test MCP tools in an interactive sandbox
-- Dynamic form generation from tool schemas
-- Resizable split-panel interface
-- Execute tools with custom parameters
-- Copy results with one click
+- **Convert** (`/convert`): reads a repository's OpenAPI specs, README, source code and GraphQL schemas, and lists the tools it found. Progress comes from the generator's own events over Server-Sent Events. A step moves only when the generator reports it, and the percent bar appears only once the generator reports one.
+- **Downloads**: a zip of the files the CLI writes (`index.ts`, `package.json`, `README.md`, and a `python/` folder with `server.py` and `requirements.txt`) plus `Dockerfile`, `.dockerignore` and `docker-compose.yml`. Single-file downloads and the tools as JSON are there too.
+- **Configs**: ready-to-paste entries for Claude Desktop, Cursor, VS Code and Claude Code. They start the downloaded server with `node /absolute/path/to/index.ts`, so replace the path with where you unzipped it.
+- **Batch** (`/batch`): converts a list of repositories, three at a time, and reports each real result or error.
+- **Playground** (`/playground` and `/playground/v2`): connects to an MCP server, lists its real tools, resources and prompts, and calls them. See [Playground](#playground).
 
-### 🎯 Advanced Features
-- **Branch/Tag/Commit Selection**: Choose specific Git references for conversion
-- **Tool Filtering & Search**: Find tools quickly with real-time filtering
-- **Claude Desktop Config Export**: One-click configuration setup with NPX, Local, and Python methods
-- **Source Classification**: Automatic detection of OpenAPI, GraphQL, and README-based tools
-- **Tool Confidence Scoring**: See reliability metrics for each tool
+The Go server output (`--output go`) is available from the CLI and the library. The web app writes TypeScript and Python.
 
-### 🎨 Modern UI/UX
-- Glass morphism design with particle effects
-- Smooth animations with Framer Motion
-- Responsive layout for all screen sizes
-- Dark theme optimized for readability
-- Accessibility-focused components
+## Run it
 
-## Quick Start
-
-### Prerequisites
-
-- Node.js 18+ or compatible runtime
-- pnpm 8+ (or npm/yarn)
-- GitHub personal access token (for API access)
-
-### Installation
+Needs Node.js 22.20 or newer (or 24.5+) and pnpm. From the repository root:
 
 ```bash
-# Install dependencies (from repository root)
 pnpm install
-
-# Navigate to web app
+pnpm --filter @github-to-mcp/openapi-parser build
+pnpm --filter @nirholas/github-to-mcp build
 cd apps/web
-
-# Start development server
-pnpm dev
+pnpm dev            # http://localhost:3000
 ```
 
-The application will be available at `http://localhost:3000`
-
-### Building for Production
+Production build: `pnpm build` then `pnpm start`. The repository's root `Dockerfile` builds this app into one image (it listens on `PORT`, default 8080):
 
 ```bash
-# Build optimized production bundle
-pnpm build
-
-# Start production server
-pnpm start
+docker build -t github-to-mcp-web .
+docker run -p 8080:8080 github-to-mcp-web
 ```
 
-### Environment Variables
+### Environment variables
 
-Create a `.env.local` file in `apps/web/`:
+| Variable                           | Used for                                                                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_TOKEN`                     | Optional. Raises the GitHub API rate limit for `/api/convert` and `/api/convert/stream` (60 to 5000 requests an hour) and lets them read private repositories the token can see. |
+| `PLAYGROUND_ALLOW_LOCAL_EXECUTION` | Set to `true` to let the Playground start processes on the machine that runs the app. Off by default outside development. See [Playground](#playground).                         |
+| `NEXT_PUBLIC_API_URL`              | Base URL used for server-side API calls when there is no browser origin. Defaults to `http://localhost:3000`.                                                                    |
 
-```env
-# GitHub API access (optional but recommended)
-GITHUB_TOKEN=your_github_personal_access_token
+## API routes
 
-# Next.js configuration
-NEXT_PUBLIC_API_URL=http://localhost:3000/api
-```
+| Route                                          | What it does                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/convert`                            | Body `{ "url": "https://github.com/owner/repo" }`. Returns the whole result as JSON: `name`, `tools`, `code`, `pythonCode`, `claudeConfig`, `cursorConfig`, `files`, `metadata`, `skippedTools`. Missing or malformed URL: 400. Unknown repository: 404. GitHub rate limit: 429. |
+| `GET /api/convert/stream?url=...`              | The same conversion as Server-Sent Events: `step`, `progress`, `found`, `result`, `error`, `done`. The wire format is in `lib/convert-stream.ts`.                                                                                                                                |
+| `POST /api/generate-openapi`                   | Body `{ "files": [{ "path", "content" }], "options" }`. Generates an OpenAPI document from the source files you send.                                                                                                                                                            |
+| `GET /api/playground/capabilities`             | Says whether this host may start processes (`localExecution`) and which transports a connection may use.                                                                                                                                                                         |
+| `/api/playground/*` and `/api/playground/v2/*` | Connect, list tools, resources and prompts, execute, disconnect.                                                                                                                                                                                                                 |
 
-## Project Structure
+## Playground
+
+The Playground can only run a tool by talking to a real MCP server. There are no built-in sample tools and no canned results. What a host allows depends on its policy (`lib/playground-policy.ts`):
+
+- **HTTP and SSE servers** (a URL of a server somebody already runs) are allowed everywhere. Addresses on the host's own network (localhost, private ranges, cloud metadata) are refused unless local execution is allowed.
+- **stdio servers and the generated code of a conversion** need a process started on the machine running the app. That lets any visitor run code there, so it is allowed only when `NODE_ENV` is `development` or `PLAYGROUND_ALLOW_LOCAL_EXECUTION=true`. On the public site it is off: the Playground says so and shows how to run the server yourself (download the zip, `npm install`, `node index.ts`), or to run the app locally.
+
+Share links carry the transport and its non-secret fields in the URL. Authorization headers and tokens are never put in a link.
+
+## Layout
 
 ```
 apps/web/
-├── app/                      # Next.js App Router
-│   ├── convert/             # Conversion page
-│   ├── playground/          # Interactive playground
-│   └── api/                 # API routes
-├── components/              # React components
-│   ├── ui/                  # Base UI components
-│   ├── convert/             # Conversion-specific
-│   ├── BranchSelector.tsx   # Git reference selector
-│   ├── ClaudeConfigExport.tsx  # Config export
-│   ├── GenerationProgress.tsx  # Progress indicator
-│   ├── Playground.tsx       # Main playground
-│   ├── PlaygroundToolTester.tsx  # Tool testing
-│   ├── SplitView.tsx        # Resizable panels
-│   ├── ToolFilter.tsx       # Filter/search UI
-│   └── ToolList.tsx         # Tool display
-├── hooks/                   # Custom React hooks
-│   ├── use-conversion.ts    # Conversion state
-│   ├── use-generation-progress.ts  # Progress tracking
-│   ├── use-local-storage.ts  # Persistent storage
-│   └── use-streaming-conversion.ts  # SSE handling
-├── lib/                     # Utilities
-│   ├── constants.ts         # App constants
-│   └── utils.ts            # Helper functions
-├── types/                   # TypeScript definitions
-│   └── index.ts
-└── styles/
-    └── globals.css          # Global styles
+  app/                 Next.js routes: /, /convert, /batch, /playground, /playground/v2, /api/*
+  components/          UI. convert/ (result, tools, configs, loading steps), playground/, batch/, ui/
+  hooks/               use-streaming-conversion, use-mcp-* (Playground), useBatchConversion, ...
+  lib/                 convert-payload.ts, convert-stream.ts, playground-policy.ts, api/session-manager.ts
+  types/               Shared types
 ```
 
-## Key Components
-
-### Playground
-
-Interactive testing environment for MCP tools.
-
-```typescript
-import Playground from '@/components/Playground';
-
-<Playground 
-  initialResult={conversionResult}  // Optional pre-loaded result
-/>
-```
-
-Features:
-- Tool search and filtering
-- Dynamic parameter forms
-- Mock execution with JSON responses
-- Resizable split-panel layout
-- Demo mode with sample tools
-
-### GenerationProgress
-
-Multi-step progress indicator with weighted steps.
-
-```typescript
-import GenerationProgress from '@/components/GenerationProgress';
-import { useGenerationProgress } from '@/hooks/use-generation-progress';
-
-const progress = useGenerationProgress();
-
-<GenerationProgress progress={progress} />
-```
-
-Steps:
-1. Fetching Repository (10%)
-2. Classifying Sources (20%)
-3. Extracting Tools (40%)
-4. Generating Server (30%)
-
-### BranchSelector
-
-GitHub branch, tag, and commit selector with API integration.
-
-```typescript
-import BranchSelector, { GitRef } from '@/components/BranchSelector';
-
-<BranchSelector
-  repoUrl="https://github.com/owner/repo"
-  onSelect={(ref: GitRef | null) => console.log(ref)}
-/>
-```
-
-### ClaudeConfigExport
-
-One-click Claude Desktop configuration export.
-
-```typescript
-import ClaudeConfigExport from '@/components/ClaudeConfigExport';
-
-<ClaudeConfigExport
-  repoUrl="https://github.com/owner/repo"
-  repoName="owner/repo"
-/>
-```
-
-Config types:
-- NPX: Zero-install method
-- Local: Clone and build
-- Python: Python-based server
-
-### SplitView
-
-Resizable split-panel container.
-
-```typescript
-import SplitView from '@/components/SplitView';
-
-<SplitView
-  left={<LeftPanel />}
-  right={<RightPanel />}
-  defaultSplit={30}
-  minLeftWidth={250}
-  minRightWidth={400}
-/>
-```
-
-## Hooks
-
-### useGenerationProgress
-
-Manages conversion progress state.
-
-```typescript
-import { useGenerationProgress } from '@/hooks/use-generation-progress';
-
-const progress = useGenerationProgress();
-
-// Control progress
-progress.startStep('fetching', 'Fetching repository...');
-progress.completeStep('fetching', 'Repository fetched');
-progress.errorStep('extracting', 'Failed to extract tools');
-progress.addToolsFound(5);
-
-// Access state
-console.log(progress.progress);    // 0-100
-console.log(progress.isComplete);  // boolean
-console.log(progress.hasError);    // boolean
-```
-
-### useLocalStorage
-
-Persist state to localStorage with React state sync.
-
-```typescript
-import { useLocalStorage } from '@/hooks/use-local-storage';
-
-const [value, setValue] = useLocalStorage<T>('key', defaultValue);
-```
-
-### useStreamingConversion
-
-Handle server-sent events for real-time conversion updates.
-
-```typescript
-import { useStreamingConversion } from '@/hooks/use-streaming-conversion';
-
-const { convert, status, result, steps, error } = useStreamingConversion();
-
-await convert('https://github.com/owner/repo', { type: 'branch', ref: 'main' });
-```
-
-## API Routes
-
-### POST /api/convert
-
-Convert a GitHub repository to MCP format.
-
-**Request:**
-```json
-{
-  "url": "https://github.com/owner/repo",
-  "ref": "main",
-  "type": "branch"
-}
-```
-
-**Response:**
-Server-sent events (SSE) stream with progress updates:
-```
-data: {"type": "step", "step": "fetch", "status": "in-progress"}
-data: {"type": "step", "step": "fetch", "status": "complete"}
-data: {"type": "result", "data": {...}}
-```
-
-## Styling
-
-### Design System
-
-**Colors:**
-- Background: `bg-neutral-900/50`
-- Borders: `border-neutral-800`
-- Text: White primary, neutral secondary
-- Source Types:
-  - OpenAPI: Purple (`bg-purple-500/20`)
-  - GraphQL: Pink (`bg-pink-500/20`)
-  - README: Cyan (`bg-cyan-500/20`)
-
-**Spacing:**
-- Container: `container mx-auto px-4`
-- Section: `py-8` or `py-12`
-- Component: `p-4` or `p-6`
-
-**Typography:**
-- Headings: `text-2xl` to `text-5xl`, `font-bold`
-- Body: `text-sm` to `text-base`
-- Labels: `text-xs`, `text-neutral-400`
-
-### Tailwind Configuration
-
-Custom configuration in `tailwind.config.js`:
-- Extended color palette
-- Custom animation utilities
-- Glass morphism utilities
-- Typography plugin
-
-## Development
-
-### Scripts
+## Develop
 
 ```bash
-# Development server with hot reload
-pnpm dev
-
-# Type checking
-pnpm typecheck
-
-# Linting
-pnpm lint
-
-# Build for production
-pnpm build
-
-# Start production server
-pnpm start
+pnpm typecheck     # tsc --noEmit
+pnpm lint          # eslint
+pnpm test          # vitest
 ```
 
-### Code Style
-
-- TypeScript strict mode enabled
-- ESLint with Next.js recommended rules
-- Prettier for code formatting
-- Component-first architecture
-- Hooks for state management
-
-### Adding New Components
-
-1. Create component file in `components/`
-2. Export TypeScript interfaces for props
-3. Use `'use client'` directive for client components
-4. Add JSDoc comments for documentation
-5. Follow existing naming conventions
-
-Example:
-
-```typescript
-/**
- * MyComponent - Brief description
- * @copyright 2024-2026 nirholas
- * @license MIT
- */
-
-'use client';
-
-import { useState } from 'react';
-
-interface MyComponentProps {
-  title: string;
-  onAction?: () => void;
-}
-
-export default function MyComponent({ title, onAction }: MyComponentProps) {
-  const [state, setState] = useState(false);
-  
-  return (
-    <div className="p-4 rounded-lg border border-neutral-800">
-      <h2>{title}</h2>
-      {/* Component content */}
-    </div>
-  );
-}
-```
-
-## Testing
-
-### Manual Testing
-
-Navigate through the application flows:
-
-1. **Conversion Flow:**
-   - Go to Convert page
-   - Enter GitHub URL
-   - (Optional) Select branch/tag
-   - Click Convert
-   - Verify progress display
-   - Check tool list
-   - Test config export
-
-2. **Playground Flow:**
-   - Navigate to Playground
-   - Search for tools
-   - Select a tool
-   - Fill in parameters
-   - Execute tool
-   - Verify response
-   - Test copy functionality
-
-### Browser Compatibility
-
-Tested on:
-- Chrome 120+ ✅
-- Edge 120+ ✅
-- Firefox 121+ ⚠️ (needs verification)
-- Safari 17+ ⚠️ (needs verification)
-
-## Performance
-
-### Optimization Strategies
-
-- **Code Splitting:** Automatic with Next.js App Router
-- **Memoization:** `useMemo` for expensive computations
-- **Lazy Loading:** Dynamic imports for heavy components
-- **Streaming:** Server-sent events for real-time updates
-- **Local Storage:** Persistent state without server requests
-
-### Metrics
-
-- Initial page load: ~2.3s
-- Time to interactive: <3s
-- Tool filtering: <50ms
-- Split view resize: 60fps
+The tests for the conversion payload, the stream protocol, the Playground session manager and share links live in the repository's root `tests/` folder (`tests/web-*.test.ts`) and run with the root `npx vitest run`.
 
 ## Deployment
 
-### Vercel (Recommended)
-
-```bash
-# Install Vercel CLI
-pnpm add -g vercel
-
-# Deploy
-vercel
-```
-
-Configuration is in `vercel.json`.
-
-### Docker
-
-```dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY . .
-RUN pnpm install
-RUN pnpm build
-CMD ["pnpm", "start"]
-```
-
-### Environment Variables
-
-Set these in your deployment platform:
-- `GITHUB_TOKEN` - GitHub API access
-- `NEXT_PUBLIC_API_URL` - API endpoint URL
-
-## Troubleshooting
-
-### Common Issues
-
-**TypeScript Errors:**
-```bash
-# Restart TypeScript server in VS Code
-Cmd/Ctrl + Shift + P → "TypeScript: Restart TS Server"
-```
-
-**Build Errors:**
-```bash
-# Clean cache and reinstall
-rm -rf .next node_modules
-pnpm install
-pnpm build
-```
-
-**GitHub API Rate Limit:**
-- Add `GITHUB_TOKEN` to environment variables
-- Use authenticated requests (60 → 5000 requests/hour)
-
-**Split View Not Resizing:**
-- Ensure parent container has defined height
-- Add `h-full` or specific height class
-
-## Contributing
-
-See [PLAYGROUND_GUIDE.md](./PLAYGROUND_GUIDE.md) for detailed component documentation and development guidelines.
-
-### Pull Request Checklist
-
-- [ ] Code follows TypeScript style guide
-- [ ] Components have proper TypeScript types
-- [ ] JSDoc comments added for new functions
-- [ ] Manual testing completed
-- [ ] No TypeScript errors (`pnpm typecheck`)
-- [ ] No ESLint warnings (`pnpm lint`)
-
-## Documentation
-
-- [Web UI Enhancements Overview](../../WEB_UI_ENHANCEMENTS.md) - Complete feature documentation
-- [Playground Developer Guide](./PLAYGROUND_GUIDE.md) - Component API reference
-- [Root README](../../README.md) - Project overview
+The app is a standard Next.js server (`next start`) and also builds into the root `Dockerfile`. The project site runs on Cloudflare in front of a Next.js server. `vercel.json` in this folder is left from an earlier setup and is not part of the documented deploy path.
 
 ## License
 
-MIT - See [LICENSE](../../LICENSE) for details
-
-## Credits
-
-- Built with [Next.js](https://nextjs.org/)
-- UI components from [Radix UI](https://www.radix-ui.com/)
-- Icons from [Lucide React](https://lucide.dev/)
-- Animations with [Framer Motion](https://www.framer.com/motion/)
-- Styling with [Tailwind CSS](https://tailwindcss.com/)
-- Inspired by [lyra-web3-playground](https://github.com/nirholas/lyra-web3-playground)
-
----
-
-**Need help?** Open an issue on [GitHub](https://github.com/nirholas/github-to-mcp/issues)
+All rights reserved. See [LICENSE](../../LICENSE). More: [Playground developer guide](./PLAYGROUND_GUIDE.md), [root README](../../README.md).
