@@ -67,104 +67,75 @@ export default function ConversionResult({ result, onReset }: ConversionResultPr
     setShowDownloadMenu(false);
   }, []);
 
-  // Generate Claude Desktop config JSON
-  const claudeConfig = useMemo(() => {
-    return JSON.stringify({
-      mcpServers: {
-        [result.name]: {
-          command: 'npx',
-          args: ['tsx', `${result.name}-mcp-server.ts`],
-        },
-      },
-    }, null, 2);
-  }, [result.name]);
+  // Everything the generator wrote for this server: the files the CLI writes, plus Docker files
+  const files = useMemo(() => result.files ?? [], [result.files]);
+  const fileContent = useCallback(
+    (name: string) => files.find((f) => f.name === name)?.content,
+    [files],
+  );
 
-  // Generate package.json
-  const packageJson = useMemo(() => {
-    return JSON.stringify({
-      name: `${result.name}-mcp-server`,
-      version: '1.0.0',
-      description: result.description || `MCP server generated from ${result.name}`,
-      main: 'index.ts',
-      scripts: {
-        start: 'npx tsx index.ts',
-        build: 'tsc',
-      },
-      dependencies: {
-        '@modelcontextprotocol/sdk': '^1.0.0',
-        'zod': '^3.22.0',
-      },
-      devDependencies: {
-        '@types/node': '^20.0.0',
-        'typescript': '^5.0.0',
-        'tsx': '^4.0.0',
-      },
-    }, null, 2);
-  }, [result.name, result.description]);
-
-  // Download all files as ZIP
   const handleDownloadZip = useCallback(async () => {
-    const files = [
-      { name: `${result.name}-mcp-server.ts`, content: result.code },
-      { name: 'package.json', content: packageJson },
-      { name: 'claude_desktop_config.json', content: claudeConfig },
-      { name: 'README.md', content: `# ${result.name} MCP Server\n\n${result.description || ''}\n\n## Tools\n\n${result.tools.map(t => `- **${t.name}**: ${t.description || 'No description'}`).join('\n')}\n\n## Installation\n\n\`\`\`bash\nnpm install\nnpx tsx ${result.name}-mcp-server.ts\n\`\`\`\n` },
-    ];
-    
-    if (result.pythonCode) {
-      files.push({ name: `${result.name}_mcp_server.py`, content: result.pythonCode });
-    }
-    
     await downloadAsZip(files, `${result.name}-mcp-server.zip`);
     setShowDownloadMenu(false);
-  }, [result, packageJson, claudeConfig]);
+  }, [files, result.name]);
 
   // Download options
-  const downloadOptions = useMemo(() => [
-    { 
-      id: 'zip', 
-      label: 'Download All (.zip)', 
-      description: 'Server code, config, README, package.json',
-      icon: FileArchive,
-      action: handleDownloadZip,
-      highlight: true,
-    },
-    { 
-      id: 'ts', 
-      label: 'TypeScript Server', 
-      description: `${result.name}-mcp-server.ts`,
-      icon: Terminal,
-      action: () => handleDownload(result.code, `${result.name}-mcp-server.ts`),
-    },
-    ...(result.pythonCode ? [{
-      id: 'py',
-      label: 'Python Server',
-      description: `${result.name}_mcp_server.py`,
-      icon: Code2,
-      action: () => handleDownload(result.pythonCode!, `${result.name}_mcp_server.py`),
-    }] : []),
-    { 
-      id: 'config', 
-      label: 'Claude Config', 
-      description: 'claude_desktop_config.json',
-      icon: FileJson,
-      action: () => handleDownload(claudeConfig, 'claude_desktop_config.json'),
-    },
-    { 
-      id: 'package', 
-      label: 'package.json', 
-      description: 'Node.js dependencies',
-      icon: Package,
-      action: () => handleDownload(packageJson, 'package.json'),
-    },
-    { 
-      id: 'tools', 
-      label: 'Tools JSON', 
-      description: 'Tool definitions only',
-      icon: Layers,
-      action: () => handleDownload(JSON.stringify(result.tools, null, 2), `${result.name}-tools.json`),
-    },
-  ], [result, handleDownload, handleDownloadZip, claudeConfig, packageJson]);
+  const downloadOptions = useMemo(() => {
+    const packageJson = fileContent('package.json');
+    const dockerfile = fileContent('Dockerfile');
+    return [
+      ...(files.length > 0 ? [{
+        id: 'zip',
+        label: 'Download All (.zip)',
+        description: 'Server, README, package.json, Dockerfile',
+        icon: FileArchive,
+        action: handleDownloadZip,
+        highlight: true,
+      }] : []),
+      {
+        id: 'ts',
+        label: 'TypeScript Server',
+        description: 'index.ts',
+        icon: Terminal,
+        action: () => handleDownload(result.code, 'index.ts'),
+      },
+      ...(result.pythonCode ? [{
+        id: 'py',
+        label: 'Python Server',
+        description: 'server.py',
+        icon: Code2,
+        action: () => handleDownload(result.pythonCode!, 'server.py'),
+      }] : []),
+      {
+        id: 'config',
+        label: 'Claude Config',
+        description: 'claude_desktop_config.json',
+        icon: FileJson,
+        action: () => handleDownload(result.claudeConfig, 'claude_desktop_config.json'),
+      },
+      ...(packageJson ? [{
+        id: 'package',
+        label: 'package.json',
+        description: 'Node.js dependencies',
+        icon: Package,
+        action: () => handleDownload(packageJson, 'package.json'),
+      }] : []),
+      ...(dockerfile ? [{
+        id: 'docker',
+        label: 'Dockerfile',
+        description: 'Builds the TypeScript server',
+        icon: Package,
+        action: () => handleDownload(dockerfile, 'Dockerfile'),
+      }] : []),
+      {
+        id: 'tools',
+        label: 'Tools JSON',
+        description: 'Tool definitions only',
+        icon: Layers,
+        action: () => handleDownload(JSON.stringify(result.tools, null, 2), `${result.name}-tools.json`),
+      },
+    ];
+  }, [result, files, fileContent, handleDownload, handleDownloadZip]);
 
   const toggleToolExpansion = useCallback((toolName: string) => {
     setExpandedTools(prev => {

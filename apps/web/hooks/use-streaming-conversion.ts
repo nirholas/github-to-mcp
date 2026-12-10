@@ -52,6 +52,7 @@ interface ResultBody {
   claudeConfig: string;
   cursorConfig: string;
   claudePythonConfig?: string;
+  files?: ConversionResult['files'];
 }
 
 export function useStreamingConversion(): UseStreamingConversionReturn {

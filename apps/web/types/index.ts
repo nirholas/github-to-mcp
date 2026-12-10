@@ -55,6 +55,11 @@ export interface RepoClassification {
   };
 }
 
+export interface ConversionFile {
+  name: string;
+  content: string;
+}
+
 export interface ConversionResult {
   name: string;
   description: string;
@@ -67,7 +72,8 @@ export interface ConversionResult {
   claudeConfig: string;
   cursorConfig: string;
   claudePythonConfig?: string;
-  openaiConfig?: string;
+  /** The download: the server as the CLI writes it, plus Docker files. */
+  files?: ConversionFile[];
   stats: ConversionStats;
   repository: RepositoryInfo;
   generatedAt: string;
@@ -128,28 +134,6 @@ export interface ApiError {
 }
 
 export type ConversionStatus = 'idle' | 'loading' | 'success' | 'error';
-
-// ===== Docker Types =====
-export interface DockerConfig {
-  dockerfile: string;
-  dockerCompose: string;
-  envExample: string;
-  buildCommand: string;
-  runCommand: string;
-  serverName: string;
-}
-
-export interface DockerExportOptions {
-  baseImage: string;
-  port: number;
-  exposePorts: number[];
-  envVars: Record<string, string>;
-  volumes: string[];
-  healthCheck: boolean;
-  multiStage: boolean;
-  runAsNonRoot: boolean;
-  labels: boolean;
-}
 
 // ===== Batch Conversion Types =====
 export interface BatchConversionItem {

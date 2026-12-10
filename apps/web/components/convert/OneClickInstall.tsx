@@ -70,21 +70,11 @@ export default function OneClickInstall({ result, onCopy, copied }: OneClickInst
   }, [onCopy]);
 
   const getInstallCommand = (platform: keyof typeof PLATFORMS) => {
-    const serverName = result.name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
     return `npx @nirholas/github-to-mcp install ${result.repository.url} --${platform}`;
   };
 
-  const getManualConfig = (platform: keyof typeof PLATFORMS) => {
-    const serverName = result.name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
-    return `{
-  "mcpServers": {
-    "${serverName}": {
-      "command": "node",
-      "args": ["path/to/${serverName}-server.js"]
-    }
-  }
-}`;
-  };
+  // The same entry the generated README shows: the path is where the user saved the server
+  const getManualConfig = () => result.claudeConfig;
 
   const platformInfo = PLATFORMS[selectedPlatform];
 
@@ -187,7 +177,7 @@ export default function OneClickInstall({ result, onCopy, copied }: OneClickInst
                 <div className="flex items-center justify-between mb-2">
                   <div className="text-xs text-neutral-500">Configuration:</div>
                   <button
-                    onClick={() => handleCopy(getManualConfig(selectedPlatform), 'manual-config')}
+                    onClick={() => handleCopy(getManualConfig(), 'manual-config')}
                     className="text-xs text-white/60 hover:text-white transition-colors flex items-center gap-1"
                   >
                     {displayCopied === 'manual-config' ? (
@@ -202,7 +192,7 @@ export default function OneClickInstall({ result, onCopy, copied }: OneClickInst
                   </button>
                 </div>
                 <pre className="p-3 bg-black/40 rounded text-xs text-neutral-300 overflow-x-auto">
-                  {getManualConfig(selectedPlatform)}
+                  {getManualConfig()}
                 </pre>
               </div>
 

@@ -16,7 +16,6 @@ import {
   FileJson,
   Bot,
   Zap,
-  MessageCircle,
 } from 'lucide-react';
 import type { ConversionResult } from '@/types';
 import { PLATFORMS } from '@/lib/constants';
@@ -28,19 +27,18 @@ interface ConfigTabsProps {
   copied: string | null;
 }
 
-type Platform = 'claude' | 'cursor' | 'openai';
+type Platform = 'claude' | 'cursor';
 
 const PLATFORM_INFO: Record<Platform, { icon: typeof Bot; label: string; color: string }> = {
   claude: { icon: Bot, label: 'Claude Desktop', color: 'from-orange-500/20 to-orange-600/10' },
   cursor: { icon: Zap, label: 'Cursor', color: 'from-blue-500/20 to-blue-600/10' },
-  openai: { icon: MessageCircle, label: 'ChatGPT', color: 'from-green-500/20 to-green-600/10' },
 };
 
 export default function ConfigTabs({ result, onCopy, copied }: ConfigTabsProps) {
   const [activePlatform, setActivePlatform] = useState<Platform>('claude');
   const [codeLanguage, setCodeLanguage] = useState<'typescript' | 'python'>('typescript');
 
-  const platforms: Platform[] = ['claude', 'cursor', 'openai'];
+  const platforms: Platform[] = ['claude', 'cursor'];
 
   const getConfigForPlatform = (platform: Platform): string => {
     if (codeLanguage === 'python' && result.claudePythonConfig) {
@@ -52,8 +50,6 @@ export default function ConfigTabs({ result, onCopy, copied }: ConfigTabsProps) 
         return result.claudeConfig;
       case 'cursor':
         return result.cursorConfig;
-      case 'openai':
-        return result.openaiConfig || result.claudeConfig;
       default:
         return result.claudeConfig;
     }
@@ -129,7 +125,8 @@ export default function ConfigTabs({ result, onCopy, copied }: ConfigTabsProps) 
                 {PLATFORM_INFO[activePlatform].label} Configuration
               </h3>
               <p className="text-sm text-neutral-400">
-                Add this to your {platformData?.name || activePlatform} config file
+                Add this to your {platformData?.name || activePlatform} config file, and replace the
+                path with the folder you saved the server in
               </p>
             </div>
             {platformData?.docsUrl && (
@@ -196,9 +193,9 @@ export default function ConfigTabs({ result, onCopy, copied }: ConfigTabsProps) 
                 1
               </span>
               <div>
-                <p className="text-sm text-neutral-300">Download the server code</p>
+                <p className="text-sm text-neutral-300">Download all files (.zip) and unpack them</p>
                 <code className="text-xs text-neutral-500 font-mono">
-                  {result.name}-mcp-server.{codeLanguage === 'typescript' ? 'ts' : 'py'}
+                  {codeLanguage === 'typescript' ? 'index.ts' : 'python/server.py'} (in the .zip)
                 </code>
               </div>
             </div>
@@ -219,7 +216,7 @@ export default function ConfigTabs({ result, onCopy, copied }: ConfigTabsProps) 
               </span>
               <div>
                 <p className="text-sm text-neutral-300">Restart your MCP client</p>
-                <p className="text-xs text-neutral-500">The tools will be available immediately</p>
+                <p className="text-xs text-neutral-500">The client starts the server and lists its tools</p>
               </div>
             </div>
           </div>

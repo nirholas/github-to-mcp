@@ -84,12 +84,6 @@ export const PLATFORMS = {
     configPath: '.cursor/mcp.json',
     docsUrl: 'https://www.cursor.com/docs',
   },
-  openai: {
-    name: 'ChatGPT / OpenAI',
-    icon: '💬',
-    configPath: 'openai-mcp-config.json',
-    docsUrl: 'https://platform.openai.com/docs',
-  },
 } as const;
 
 export const RATE_LIMIT = {
