@@ -6,9 +6,17 @@
 
 1. Fetches repository metadata and the README from the GitHub API.
 2. Classifies the repository (API SDK, CLI tool, library, documentation, MCP server and others).
-3. Extracts tools from the enabled sources: README (command and function patterns), OpenAPI/Swagger specs (JSON or YAML found in the repository), code (Python `@mcp.tool` style decorators, TypeScript server registrations and more), plus GraphQL schemas, and MCP introspection when the repository is itself an MCP server.
+3. Finds tools in the enabled sources: README (requests shown as `curl`, `fetch` or `axios` with a literal URL, plus command and function patterns), OpenAPI/Swagger specs (JSON or YAML found in the repository), code (Python `@mcp.tool` style decorators, TypeScript server registrations and more), GraphQL schemas, and MCP introspection when the repository is itself an MCP server.
 4. Adds four universal tools to every result: `get_readme`, `list_files`, `read_file`, `search_code`.
-5. Writes a TypeScript server (`index.ts`, `package.json`, `README.md`), a Python server (`server.py`) or a `tools.json` description.
+5. Writes a TypeScript server (`index.ts`, `package.json`, `README.md`), a Python server (`server.py`, `requirements.txt`, `README.md`), a Go server (`main.go`, `go.mod`, `README.md`) or a `tools.json` description.
+
+## What a generated server registers
+
+A tool is registered only when its handler can run: an HTTP request (an OpenAPI operation, or a request shown in the README), one of the four GitHub tools, or a GraphQL operation. Any other tool found (a function name in source code, a method in a README) has no request to make, so it is skipped and reported: `GenerationResult.skipped`, the CLI output ("N tools found, M skipped: no callable implementation") and "Not included" in the generated README.
+
+- OpenAPI and README tools make the request the operation or example describes. The base URL comes from the document, or from `API_BASE_URL` when it names none. Credentials are read from environment variables, never copied from examples.
+- GraphQL tools send a query built from the schema (variables typed as declared, selection set from the return type). The endpoint is the one the repository states (`.graphqlrc`, `codegen.yml`, a schema comment or the README). `GRAPHQL_ENDPOINT` overrides it, and is required when the repository states none: the tool is still registered and fails at call time with an error that names the variable. `GRAPHQL_TOKEN` is sent as a bearer token.
+- TypeScript, Python and Go servers behave the same. The Go server (`--output go`) needs Go 1.23 or newer and uses mark3labs/mcp-go over stdio; run `go mod tidy && go build` in its directory first.
 
 ## Install and run
 
@@ -27,7 +35,7 @@ The MCP server is published as `@nirholas/github-to-mcp-server` (`npx -y @nirhol
 
 ## CLI
 
-`github-to-mcp [options] <urls...>` converts repositories. Options: `-o, --output <typescript|json|python>`, `-d, --dir <path>` (parent directory, default `./mcp-tools`, server goes to `<dir>/<repo-name>/`), `-f, --file <path>` (URL list), `--sources <list>` (default `readme,openapi,code`), `--token <token>`, `--no-cache`, `--follow-docs`, `--depth <n>`, `--config <json file>`, `-i, --interactive`, `-w, --watch`, `-v, --verbose`, `-q, --quiet`. Subcommands: `validate <file>` and `install <url>` (`--claude`, `--cursor`, `--vscode`, `--all`, `--dry-run`).
+`github-to-mcp [options] <urls...>` converts repositories. Options: `-o, --output <typescript|json|python|go>`, `-d, --dir <path>` (parent directory, default `./mcp-tools`, server goes to `<dir>/<repo-name>/`), `-f, --file <path>` (URL list), `--sources <list>` (default `readme,openapi,code`), `--token <token>`, `--no-cache`, `--follow-docs`, `--depth <n>`, `--config <json file>`, `-i, --interactive`, `-v, --verbose`, `-q, --quiet`. Subcommands: `validate [file]` (or `--url <url>`) and `install <url>` (`--claude`, `--cursor`, `--vscode`, `--all`, `--dry-run`).
 
 ## Library
 

@@ -45,7 +45,7 @@ function V2Banner() {
           </span>
         </div>
         <p className="mt-2 text-sm text-neutral-400 ml-14">
-          Connect to any MCP server using STDIO, SSE, or Streamable HTTP transport.
+          Connect to an MCP server over Streamable HTTP or SSE, or over stdio when you run the app yourself.
         </p>
       </Link>
     </motion.div>
@@ -184,8 +184,8 @@ function PlaygroundContent() {
           </h1>
           <p className="text-lg text-neutral-400 max-w-2xl mx-auto">
             {hasContent
-              ? `Execute ${tools.length} tool${tools.length !== 1 ? 's' : ''} with an interactive testing interface.`
-              : 'Try out generated tools with an interactive testing interface. Execute tools, view responses, and explore schemas.'
+              ? `Inspect ${tools.length} tool${tools.length !== 1 ? 's' : ''} and their schemas, and run them when a server is connected.`
+              : 'Load a generated server to inspect its tools and schemas. Tools run against a real MCP server, never against sample data.'
             }
           </p>
         </motion.div>

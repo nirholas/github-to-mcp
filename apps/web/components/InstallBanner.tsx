@@ -129,7 +129,7 @@ export default function InstallBanner({ variant = 'hero', repoUrl }: InstallBann
           </div>
           <div className="flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5 text-green-400" />
-            <span>Installs dependencies</span>
+            <span>Writes the server files and the client config entry</span>
           </div>
           <div className="flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5 text-green-400" />
@@ -144,7 +144,7 @@ export default function InstallBanner({ variant = 'hero', repoUrl }: InstallBann
           Supports <span className="text-neutral-400">--claude</span>, <span className="text-neutral-400">--cursor</span>, and <span className="text-neutral-400">--vscode</span> flags
         </p>
         <a
-          href="https://github.com/nirholas/github-to-mcp#cli"
+          href="https://github.com/nirholas/github-to-mcp#-command-line-interface"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1 text-xs text-neutral-400 hover:text-white transition-colors"

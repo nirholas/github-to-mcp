@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 const title = 'MCP Playground: Test Generated Tools';
-const description = 'Try out generated MCP tools with an interactive testing interface. Execute tools, view responses and explore their schemas.';
+const description = 'Inspect the tools of a generated MCP server and their schemas, and call them against a running server. Nothing is simulated: results come from the server you connect.';
 
 export const metadata: Metadata = {
   title,

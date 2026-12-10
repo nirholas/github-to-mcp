@@ -7,7 +7,7 @@ const FEATURES = [
   {
     icon: Search,
     title: 'Smart Extraction',
-    description: 'Extracts tools from README, source code, OpenAPI specs, and GraphQL schemas automatically.',
+    description: 'Reads OpenAPI specs, GraphQL schemas, README requests and source code. Registers the tools it can call and reports the rest as skipped.',
   },
   {
     icon: FileJson,
@@ -17,7 +17,7 @@ const FEATURES = [
   {
     icon: Terminal,
     title: 'TypeScript & Python',
-    description: 'Get production-ready MCP server code in both languages with full type safety.',
+    description: 'Download the generated server as TypeScript or Python. The CLI and library also write Go.',
   },
   {
     icon: Cpu,

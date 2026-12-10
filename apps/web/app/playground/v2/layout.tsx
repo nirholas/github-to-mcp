@@ -10,7 +10,7 @@ import { PlaygroundV2Providers } from './providers';
 
 export const metadata: Metadata = {
   title: 'MCP Playground (v2)',
-  description: 'Interactive MCP server testing playground. Connect to any MCP server using STDIO, SSE, or Streamable HTTP transport and test tools, resources, and prompts in real-time.',
+  description: 'Connect to an MCP server over Streamable HTTP or SSE (and stdio when you run the app yourself), then call its tools and read its resources and prompts. Results come from the server.',
   keywords: [
     'MCP',
     'Model Context Protocol',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'MCP Playground (v2) | GitHub to MCP',
-    description: 'Interactive MCP server testing playground. Test tools, resources, and prompts in real-time.',
+    description: 'Connect to an MCP server and call its tools, resources and prompts. Results come from the server.',
     type: 'website',
     siteName: 'GitHub to MCP',
     url: '/playground/v2',
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'MCP Playground (v2) | GitHub to MCP',
-    description: 'Interactive MCP server testing playground. Test tools, resources, and prompts in real-time.',
+    description: 'Connect to an MCP server and call its tools, resources and prompts. Results come from the server.',
   },
   alternates: { canonical: '/playground/v2' },
   robots: {

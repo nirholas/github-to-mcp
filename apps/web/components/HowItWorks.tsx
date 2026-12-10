@@ -13,13 +13,13 @@ const steps = [
   {
     number: 2,
     title: 'Analyze & Extract',
-    description: 'We analyze the repository structure, detect the type (SDK, CLI, library), and extract all available tools and endpoints.',
+    description: 'We analyze the repository structure, detect the type (SDK, CLI, library), and extract the tools and endpoints that have a request to make.',
     icon: Code2,
   },
   {
     number: 3,
     title: 'Get MCP Server',
-    description: 'Download production-ready MCP server code in TypeScript or Python, with configs for Claude Desktop, Cursor, and more.',
+    description: 'Download the MCP server code in TypeScript or Python, with configs for Claude Desktop, Cursor, and more.',
     icon: Server,
   },
 ]
