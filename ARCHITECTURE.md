@@ -289,7 +289,6 @@ interface GenerationResult {
   generate(): string;              // TypeScript code
   generatePython(): string;        // Python code
   save(outputDir: string): Promise<void>;
-  download(): Buffer;              // Zip file
 }
 ```
 

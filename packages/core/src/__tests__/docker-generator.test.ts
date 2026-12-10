@@ -39,7 +39,6 @@ function createMockResult(overrides: Partial<GenerationResult> = {}): Generation
     },
     generate: () => '',
     save: async () => {},
-    download: () => {},
     ...overrides
   };
 }

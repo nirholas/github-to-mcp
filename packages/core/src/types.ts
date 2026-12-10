@@ -193,7 +193,6 @@ export interface GenerationResult {
   generate(): string;
   generatePython?(): string;
   save(outputDir: string): Promise<void>;
-  download(): void;
 }
 
 export interface RepoMetadata {

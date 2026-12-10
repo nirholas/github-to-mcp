@@ -167,8 +167,7 @@ export class GithubToMcpGenerator {
       metadata,
       generate: () => this.generateCode(uniqueTools, repoMeta.repo, repoMeta.owner, outputLanguage),
       generatePython: () => this.pythonGenerator.generateServer(uniqueTools, repoMeta.repo, repoMeta.owner),
-      save: async (outputDir: string) => this.saveToFiles(uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped),
-      download: () => this.downloadZip(uniqueTools, repoMeta.repo)
+      save: async (outputDir: string) => this.saveToFiles(uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped)
     };
 
     return result;
@@ -743,14 +742,6 @@ from environment variables: ${[...new Set(tools.flatMap(t => (t.http?.auth ? [`\
 }
 \`\`\`
 `;
-  }
-
-  /**
-   * Download as ZIP (browser only)
-   */
-  private downloadZip(tools: ExtractedTool[], repoName: string): void {
-    // This would require a ZIP library in browser context
-    console.log('Download functionality requires browser environment');
   }
 }
 

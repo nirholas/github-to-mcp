@@ -35,7 +35,6 @@ function resultWith(overrides: Partial<GenerationResult> = {}): GenerationResult
     generate: () => 'typescript source',
     generatePython: () => 'python source',
     save: async () => undefined,
-    download: () => undefined,
     ...overrides,
   };
 }

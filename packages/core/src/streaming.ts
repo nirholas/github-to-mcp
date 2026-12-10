@@ -633,8 +633,7 @@ export class StreamingGenerator {
         metadata,
         generate: () => generator['generateCode'](uniqueTools, repoMeta.repo, repoMeta.owner, outputLanguage),
         generatePython: () => pythonGenerator.generateServer(uniqueTools, repoMeta.repo, repoMeta.owner),
-        save: async (outputDir: string) => generator['saveToFiles'](uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped),
-        download: () => generator['downloadZip'](uniqueTools, repoMeta.repo)
+        save: async (outputDir: string) => generator['saveToFiles'](uniqueTools, repoMeta.repo, repoMeta.owner, outputDir, skipped)
       };
 
       const duration = Date.now() - this.startTime;
