@@ -368,9 +368,9 @@
   "devDependencies": {
     "@types/mocha": "^10.0.10",
     "@types/node": "^20.19.43",
-    "@types/vscode": "^1.144.0",
+    "@types/vscode": "^1.146.0",
     "@vscode/test-electron": "^2.5.2",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "typescript": "^5.9.3"
   },
