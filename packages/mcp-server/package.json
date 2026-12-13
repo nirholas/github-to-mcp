@@ -46,7 +46,7 @@
     "directory": "packages/mcp-server"
   },
   "dependencies": {
-    "@apidevtools/swagger-parser": "^12.1.0",
+    "@apidevtools/swagger-parser": "^13.1.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@nirholas/github-to-mcp": "workspace:^",
     "graphql": "^16.14.2",
