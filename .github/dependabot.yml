@@ -3,9 +3,7 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    directories:
-      - "/"
-      - "/packages/openapi-parser"
+    directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
