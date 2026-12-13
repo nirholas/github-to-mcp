@@ -67,7 +67,7 @@
     "@github-to-mcp/openapi-parser": "workspace:*",
     "@types/node": "^20.19.43",
     "@types/prompts": "^2.4.9",
-    "tsup": "^8.5.1",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   },
