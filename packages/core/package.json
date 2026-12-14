@@ -54,7 +54,7 @@
     "@octokit/rest": "^21.1.1",
     "chalk": "^5.6.2",
     "cli-table3": "^0.6.5",
-    "commander": "^12.1.0",
+    "commander": "^15.1.0",
     "graphql": "^16.14.2",
     "handlebars": "^4.7.10",
     "js-yaml": "^4.3.2",
