@@ -235,8 +235,8 @@ importers:
         specifier: ^15.1.0
         version: 15.1.0
       graphql:
-        specifier: ^16.14.2
-        version: 16.14.2
+        specifier: ^17.1.0
+        version: 17.1.0
       handlebars:
         specifier: ^4.7.10
         version: 4.7.10
@@ -287,8 +287,8 @@ importers:
         specifier: workspace:^
         version: link:../core
       graphql:
-        specifier: ^16.14.2
-        version: 16.14.2
+        specifier: ^17.1.0
+        version: 17.1.0
       handlebars:
         specifier: ^4.7.10
         version: 4.7.10
@@ -327,8 +327,8 @@ importers:
         specifier: ^15.1.0
         version: 15.1.0
       graphql:
-        specifier: ^16.14.2
-        version: 16.14.2
+        specifier: ^17.1.0
+        version: 17.1.0
       handlebars:
         specifier: ^4.7.10
         version: 4.7.10
@@ -3424,9 +3424,13 @@ packages:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
 
-  graphql@16.14.2:
-    resolution: {integrity: sha512-Chq1s4CY7jmh8gO2qvLIJyfCDIN+EHLFW/9iShnp1z8FjBQMoodWP1kDC36VAMXXIvAjj4ARa7ntfAV2BrjsbA==}
+  graphql@16.15.0:
+    resolution: {integrity: sha512-32kz9FecohDiC/tgcViwnRXM7HFBVTPiW7pHO+DikKOI5KjhU/jNULOReXsrFqt2WAYbE9xFXsTffJw6iTO8qw==}
     engines: {node: ^12.22.0 || ^14.16.0 || ^16.0.0 || >=17.0.0}
+
+  graphql@17.1.0:
+    resolution: {integrity: sha512-JKCOa7rSQNrket/JFhuua86hljUO+IIpyUHfKxlKD6FEfbrLX8jc1FDrA0KPKI+s8OspBCF/5npYccAICHXPpQ==}
+    engines: {node: ^22.0.0 || ^24.0.0 || >=26.0.0}
 
   handlebars@4.7.10:
     resolution: {integrity: sha512-P5VJMVM7qgBn6vjXMw8WG9uVI+ncf2pi72j4de4yz5ZULLj2RGqLYaKOYGsgyrViQ0tePOVlN1tDCCXXtFqXKg==}
@@ -7877,7 +7881,9 @@ snapshots:
 
   gopd@1.2.0: {}
 
-  graphql@16.14.2: {}
+  graphql@16.15.0: {}
+
+  graphql@17.1.0: {}
 
   handlebars@4.7.10:
     dependencies:
@@ -8351,7 +8357,7 @@ snapshots:
       '@open-draft/deferred-promise': 3.0.0
       '@types/statuses': 2.0.6
       cookie: 1.1.1
-      graphql: 16.14.2
+      graphql: 16.15.0
       headers-polyfill: 5.0.1
       is-node-process: 1.2.0
       outvariant: 1.4.3
@@ -8377,7 +8383,7 @@ snapshots:
       '@open-draft/deferred-promise': 3.0.0
       '@types/statuses': 2.0.6
       cookie: 1.1.1
-      graphql: 16.14.2
+      graphql: 16.15.0
       headers-polyfill: 5.0.1
       is-node-process: 1.2.0
       outvariant: 1.4.3
