@@ -48,7 +48,7 @@
     "semver": "^7.8.6"
   },
   "devDependencies": {
-    "@types/node": "^20.19.43",
+    "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
