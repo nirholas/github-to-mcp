@@ -58,7 +58,7 @@
     "@types/node": "^20.19.43",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.11",
+    "vitest": "^5.1.2",
     "@github-to-mcp/openapi-parser": "workspace:*"
   },
   "homepage": "https://github.com/nirholas/github-to-mcp/tree/main/packages/mcp-server#readme",
