@@ -65,7 +65,7 @@
   },
   "devDependencies": {
     "@github-to-mcp/openapi-parser": "workspace:*",
-    "@types/node": "^20.19.43",
+    "@types/node": "^26.6.12",
     "@types/prompts": "^2.4.9",
     "tsup": "^8.5.1",
     "tsx": "^4.23.15",
