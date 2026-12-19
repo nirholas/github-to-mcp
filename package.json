@@ -52,7 +52,7 @@
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
-    "msw": "^2.15.0",
+    "msw": "^3.0.11",
     "prettier": "^3.10.2",
     "typescript-eslint": "^8.72.1",
     "vite": "^6.4.5",
