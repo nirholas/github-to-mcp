@@ -56,11 +56,11 @@ importers:
         specifier: ^8.76.0
         version: 8.76.0(eslint@9.39.5(jiti@1.21.7))(typescript@7.0.2)
       vite:
-        specifier: ^6.4.5
-        version: 6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1)
+        specifier: ^6.4.6
+        version: 6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7(vitest@5.1.2))(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
 
   apps/vscode:
     dependencies:
@@ -203,7 +203,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7(vitest@5.1.2))(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
 
   examples:
     dependencies:
@@ -313,7 +313,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7(vitest@5.1.2))(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/openapi-parser:
     dependencies:
@@ -362,7 +362,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7(vitest@5.1.2))(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -402,7 +402,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7(vitest@5.1.2))(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
 
 packages:
 
@@ -4866,46 +4866,6 @@ packages:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
 
-  vite@6.4.5:
-    resolution: {integrity: sha512-4enwjFfi4IwtEh0w+jPzpLVOFQiPHmmzPxcHXQOyEur47o6u0jE573DmGpjA+7irXoMLYRZD5ZaFUEneS3abPg==}
-    engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
-    hasBin: true
-    peerDependencies:
-      '@types/node': ^18.0.0 || ^20.0.0 || >=22.0.0
-      jiti: '>=1.21.0'
-      less: '*'
-      lightningcss: ^1.21.0
-      sass: '*'
-      sass-embedded: '*'
-      stylus: '*'
-      sugarss: '*'
-      terser: ^5.16.0
-      tsx: ^4.8.1
-      yaml: ^2.4.2
-    peerDependenciesMeta:
-      '@types/node':
-        optional: true
-      jiti:
-        optional: true
-      less:
-        optional: true
-      lightningcss:
-        optional: true
-      sass:
-        optional: true
-      sass-embedded:
-        optional: true
-      stylus:
-        optional: true
-      sugarss:
-        optional: true
-      terser:
-        optional: true
-      tsx:
-        optional: true
-      yaml:
-        optional: true
-
   vite@6.4.6:
     resolution: {integrity: sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
@@ -7041,19 +7001,9 @@ snapshots:
       std-env: 3.10.0
       test-exclude: 7.0.2
       tinyrainbow: 2.0.0
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7(vitest@5.1.2))(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
     transitivePeerDependencies:
       - supports-color
-
-  '@vitest/mocker@5.1.2(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@vitest/spy': 5.1.2
-      estree-walker: 3.0.3
-      magic-string: 1.4.5
-    optionalDependencies:
-      msw: 2.15.0(@types/node@26.6.12)(typescript@7.0.2)
-      vite: 6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1)
 
   '@vitest/mocker@5.1.2(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
@@ -9562,21 +9512,6 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite@6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1):
-    dependencies:
-      esbuild: 0.25.12
-      fdir: 6.5.0(picomatch@4.0.7)
-      picomatch: 4.0.7
-      postcss: 8.5.35
-      rollup: 4.67.3
-      tinyglobby: 0.2.17
-    optionalDependencies:
-      '@types/node': 26.6.12
-      fsevents: 2.3.3
-      jiti: 1.21.7
-      tsx: 4.23.16
-      yaml: 2.9.1
-
   vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       esbuild: 0.25.12
@@ -9592,30 +9527,7 @@ snapshots:
       tsx: 4.23.16
       yaml: 2.9.1
 
-  vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.5
-      tinyexec: 1.5.1
-      tinyglobby: 0.2.17
-      vite: 6.4.5(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@types/node': 26.6.12
-      '@vitest/coverage-v8': 3.2.7(vitest@5.1.2)
-      happy-dom: 21.0.4
-    transitivePeerDependencies:
-      - msw
-
-  vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7)(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1)):
+  vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@3.2.7(vitest@5.1.2))(happy-dom@21.0.4)(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(msw@2.15.0(@types/node@26.6.12)(typescript@7.0.2))(vite@6.4.6(@types/node@26.6.12)(jiti@1.21.7)(tsx@4.23.16)(yaml@2.9.1))
