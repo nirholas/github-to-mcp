@@ -31,7 +31,7 @@
     "jszip": "^3.10.2",
     "lucide-react": "^1.92.0",
     "nanoid": "^5.1.16",
-    "next": "^15.5.28",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^3.7.3",
