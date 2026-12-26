@@ -51,10 +51,10 @@
     "eslint": "^9.39.5",
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "msw": "^2.15.0",
     "prettier": "^3.10.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "vite": "^6.4.6",
     "vitest": "^5.1.2"
   },

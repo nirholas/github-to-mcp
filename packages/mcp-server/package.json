@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@apidevtools/swagger-parser": "^12.1.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@nirholas/github-to-mcp": "workspace:^",
     "graphql": "^17.1.0",
     "handlebars": "^4.7.10",
@@ -57,7 +57,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "tsup": "^8.5.1",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "@github-to-mcp/openapi-parser": "workspace:*"
   },

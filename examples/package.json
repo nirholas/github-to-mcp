@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@github-to-mcp/openapi-parser": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@nirholas/github-to-mcp": "workspace:*"
   },
   "engines": {
